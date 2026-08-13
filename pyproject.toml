@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "youtube-slide-capture"
+version = "0.1.0"
+description = "YouTube videos and playlists to clean slide PNG, PDF and PowerPoint outputs"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Muhammet Işık" }]
+dependencies = [
+  "yt-dlp[default]>=2026.7.4",
+  "opencv-python>=4.10,<5",
+  "numpy>=1.26,<3",
+  "Pillow>=10,<13",
+  "python-pptx>=1.0,<2",
+  "imageio-ffmpeg>=0.6,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "PyInstaller>=6.19,<7",
+  "pip-licenses>=5,<6",
+]
+
+[project.scripts]
+youtube-slide-capture = "youtube_slide_capture.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["src"]

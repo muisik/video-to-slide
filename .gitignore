@@ -1,0 +1,15 @@
+*.egg-info/
+*.egg
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+build/
+dist/
+*.spec.bak
+THIRD_PARTY_LICENSES.txt
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
