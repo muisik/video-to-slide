@@ -1,6 +1,6 @@
 # Video to Slide — Slayt Yakalayıcı (YouTube & Yerel Video)
 
-YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video dosyalarını/klasörlerini işler; sunum alanındaki ilk temiz ve sabit slayt karelerini PNG olarak yakalar, ardından yüksek kaliteli PDF ve düzenlenebilir PowerPoint (.pptx) sunumu üretir.
+YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video dosyalarını/klasörlerini işler; sunum alanındaki ilk temiz ve sabit slayt karelerini yakalar, ardından yüksek kaliteli PNG görselleri, PDF belgesi ve düzenlenebilir PowerPoint (.pptx) sunumu üretir.
 
 ---
 
@@ -10,13 +10,15 @@ YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video
   - 🌐 **YouTube URL & Playlist:** Tekil video veya oynatma listesi linklerini otomatik çözümler.
   - 🎬 **Yerel Video Dosyası:** Bilgisayarınızdaki tekil `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi` videoları işler.
   - 📁 **Yerel Video Klasörü:** Seçilen bir klasördeki tüm videoları toplu olarak sırayla dönüştürür.
+- **Çift Dil Desteği:** Tek tıkla Türkçe 🇹🇷 ve İngilizce 🇺🇸 arasında geçiş.
+- **Seçilebilir Çıktı Formatları:** PNG görselleri, PDF ve PowerPoint çıktılarından istenenleri seçebilme.
 - **Modern & Sekmeli Arayüz:** İşlem merkezi ve gelişmiş algılama ayarları ayrı sekmelerde toplanmıştır.
 - **Esnek Sunum Alanı (ROI) Seçim Modları:**
-  - *İlk videoda bir kez seç ve tümüne uygula (Önerilen)*
-  - *Her videoda ayrı ayrı sor*
-  - *Sunum alanı seçme (Tam ekranı tara)*
+  - *İlk videoda bir kez seç (Önerilen)*
+  - *Her videoda ayrı seç*
+  - *Seçim yapma (Tam ekran)*
 - **İlk Temiz Kare Yakalama:** Eğitmenin üzerine yazı yazmadığı ilk sabit ve net an kaydedilir.
-- **Tahta Kalemi Filtresi:** Karşılaştırma aşamasında renkli kalem izleri filtrelenir; kaydedilen PNG dosyası tam çözünürlüklü ve orijinaldir.
+- **Tahta Kalemi Filtresi:** Karşılaştırma aşamasında renkli kalem izleri filtrelenir; kaydedilen PNG orijinal ve tam kalitededir.
 - **Akıllı Soru & Şablon Koruma:** Benzer tasarımlı farklı sorular ORB gibi yaklaşımlarla elenmez; aynı-konum piksel farkı ile tüm sorular korunur.
 - **Çoklu Platform:** Windows (`.exe`), Linux (`binary`) ve macOS (`binary`) desteği.
 
@@ -25,8 +27,9 @@ YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video
 ## 🏗️ Mimari Yapı
 
 ```text
-src/youtube_slide_capture/
+src/video_to_slide/
 ├── models.py      # Veri modelleri, ROI modları, giriş tipleri ve ayarlar
+├── i18n.py        # Çoklu dil (TR / EN) çeviri altyapısı
 ├── youtube.py     # yt-dlp, yerel dosya/klasör çözümleme, kalite ve önbellek
 ├── imaging.py     # Renk temizleme ve piksel farkı algoritmaları
 ├── detector.py    # İlk temiz kare durum makinesi
@@ -44,12 +47,12 @@ src/youtube_slide_capture/
 ### Hazır Paketler (GitHub Releases)
 
 1. [Releases](https://github.com/muisik/video-to-slide/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
-   - **Windows:** `youtube-slide-capture-windows-x64.exe`
-   - **Linux:** `youtube-slide-capture-linux-x64`
-   - **macOS:** `youtube-slide-capture-macos-x64`
+   - **Windows:** `video-to-slide-windows-x64.exe`
+   - **Linux:** `video-to-slide-linux-x64`
+   - **macOS:** `video-to-slide-macos-x64`
 2. Programı çalıştırın (Python kurulumu gerektirmez).
 3. Giriş türünü seçin (YouTube, Yerel Video veya Video Klasörü).
-4. Çıktı klasörünü ve ROI modunu belirleyin.
+4. Çıktı klasörünü, çıktı formatlarını ve ROI modunu belirleyin.
 5. **"Slaytları Yakala"** butonuna basarak işlemi başlatın.
 
 ---
@@ -70,7 +73,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 
 # Uygulamayı başlatma
-python -m youtube_slide_capture
+python -m video_to_slide
 ```
 
 ### Taşınabilir Binary Derleme
@@ -79,10 +82,11 @@ python -m youtube_slide_capture
 python build.py
 ```
 
-Çıktı `dist/` klasöründe işletim sisteminize göre oluşturulur (`youtube-slide-capture.exe` veya `youtube-slide-capture`).
+Çıktı `dist/` klasöründe işletim sisteminize göre oluşturulur (`video-to-slide.exe` veya `video-to-slide`).
 
 ---
 
-## 📄 Lisans
+## 👤 Geliştirici & Lisans
 
-Bu proje MIT lisansı ile lisanslanmıştır. Dağıtılan paketler `THIRD_PARTY_NOTICES.md` ve `THIRD_PARTY_LICENSES.txt` içerisinde belirtilen açık kaynaklı kütüphaneleri içerir.
+- **Geliştirici:** Muhammet Işık ([@muisik](https://github.com/muisik))
+- **Lisans:** Bu proje MIT lisansı ile lisanslanmıştır. Dağıtılan paketler `THIRD_PARTY_NOTICES.md` ve `THIRD_PARTY_LICENSES.txt` içerisinde belirtilen açık kaynaklı kütüphaneleri içerir.

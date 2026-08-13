@@ -316,7 +316,22 @@ class App:
         )
         self.btn_reset.grid(row=5, column=0, columnspan=2, sticky="w", pady=6)
 
+        # Geliştirici & Proje Bilgilendirme Kartı
+        self.author_box = ttk.LabelFrame(
+            parent, text=t("author_title", self.lang), padding=(10, 8)
+        )
+        self.author_box.grid(row=6, column=0, columnspan=4, sticky="ew", pady=(8, 4))
+
+        self.lbl_author_text = ttk.Label(
+            self.author_box,
+            text=t("author_text", self.lang),
+            justify="left",
+            wraplength=700,
+        )
+        self.lbl_author_text.pack(fill="x")
+
     def _set_language(self, lang: str) -> None:
+
         self.lang = lang
         default_bg = self.root.cget("bg")
         self.btn_lang_tr.configure(
@@ -392,6 +407,9 @@ class App:
         self.info_box.configure(text=t("info_title", self.lang))
         self.lbl_info_text.configure(text=t("info_text", self.lang))
         self.btn_reset.configure(text=t("btn_reset", self.lang))
+        self.author_box.configure(text=t("author_title", self.lang))
+        self.lbl_author_text.configure(text=t("author_text", self.lang))
+
 
     def _on_source_type_change(self) -> None:
         st = self.source_type.get()
