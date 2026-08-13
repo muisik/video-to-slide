@@ -39,10 +39,12 @@ def main() -> int:
     if completed.returncode:
         return completed.returncode
 
-    executable = ROOT / "dist" / "youtube-slide-capture.exe"
-    if sys.platform.startswith("win") and not executable.exists():
+    binary_name = "youtube-slide-capture.exe" if sys.platform.startswith("win") else "youtube-slide-capture"
+    executable = ROOT / "dist" / binary_name
+    if not executable.exists():
         raise FileNotFoundError(executable)
     return 0
+
 
 
 if __name__ == "__main__":
