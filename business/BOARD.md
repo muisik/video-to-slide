@@ -1,22 +1,21 @@
 # BOARD
 
-## P0 — First public Windows release
+## P0 — First public multi-platform release (v0.1.0)
 
-Status: prepared, not yet published
+Status: in progress (local features complete, pending push & release verification)
 
 Acceptance criteria:
 
-- [x] Source split into focused modules.
-- [x] No BAT or runtime installer in the repository.
-- [x] Detection defaults reflect first-clean-frame behavior.
-- [x] Near-exact pixel duplicate logic replaces ORB similarity.
-- [x] Background download, stop behavior and 403 retry are preserved.
-- [x] Unit tests cover color cleanup, different questions and literal video IDs.
-- [x] Tag-triggered Windows EXE release workflow exists.
-- [x] Create public GitHub repository `muisik/video-to-slide`.
-- [ ] Push prepared source to `main`.
-- [ ] Run `workflow_dispatch` and verify the Windows artifact opens.
+- [x] Source split into focused modules (`models`, `youtube`, `imaging`, `detector`, `roi`, `exporters`, `pipeline`, `gui`, `main`).
+- [x] Support local video files and local folder batch processing alongside YouTube URLs.
+- [x] Tabbed modern GUI separating Operation Center from Advanced Detection Settings.
+- [x] Configurable ROI selection policy (once/all, every video, full-frame).
+- [x] Customizable output directory selection.
+- [x] Cross-platform GitHub Actions CI/CD (Windows, Linux, macOS) with checksum and release artifacts.
+- [x] Unit test suite covering local files, folders, synthetic detection, and imaging.
+- [x] Public GitHub repository `muisik/video-to-slide` linked.
+- [ ] Push local commits to `main`.
+- [ ] Run `workflow_dispatch` and verify cross-platform artifacts.
 - [ ] Tag `v0.1.0` and verify the public GitHub Release.
 
-Recommended next step: push `main`, then run the handoff checklist in `PUBLISHING_HANDOFF.md`.
-
+Recommended next step: review and push commits to `main`, then verify CI workflow.

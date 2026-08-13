@@ -26,17 +26,25 @@ fast enough for lecture slides while reducing unnecessary decoding work.
 
 ## DEC-005 — Distribution
 
-The public distribution is a single portable Windows EXE built by GitHub Actions.
-The repository contains source code and developer packaging files only; it does
-not contain BAT launchers, local Python installers or a committed virtual
-environment.
+The public distribution consists of standalone portable binaries built by GitHub Actions:
+- Windows (`.exe`)
+- Linux (`binary`)
+- macOS (`binary`)
+
+## DEC-006 — Local input resolution
+
+In addition to YouTube URLs, the pipeline accepts local video files (`.mp4`, `.mkv`, `.mov`, `.webm`, `.avi`) and local folders of videos. Local files bypass YouTube downloading and are directly processed through slide detection, PDF, and PPTX export.
+
+## DEC-007 — Tabbed UI & ROI selection policy
+
+The UI separates daily operation (input source, output directory, ROI policy, quality, log) from advanced detection tuning. ROI selection supports 3 modes:
+1. First video only (apply to all in playlist/folder)
+2. Every video individually
+3. Full-frame (disabled ROI prompt)
 
 ## Known risks / deferred hardening
 
 - Whiteboard color detection can hide native thin, highly saturated slide text in
   the comparison copy, although the original PNG is preserved.
 - Black annotations are not removed.
-- Real Windows and real YouTube end-to-end verification is required before
-  calling v0.1.0 released.
-- Code signing is not included; Windows SmartScreen may warn on an unsigned EXE.
-- A future fixture-video test should validate the complete detector state machine.
+- Code signing is not included; SmartScreen or Gatekeeper may warn on unsigned binaries.

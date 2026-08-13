@@ -1,112 +1,88 @@
-# YouTube Slayt Yakalayıcı
+# Video to Slide — Slayt Yakalayıcı (YouTube & Yerel Video)
 
-YouTube videosu veya oynatma listesini indirir; sunum alanındaki ilk temiz ve
-sabit slayt karelerini PNG olarak çıkarır, ardından PDF ve düzenlenebilir
-PowerPoint dosyası üretir.
+YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video dosyalarını/klasörlerini işler; sunum alanındaki ilk temiz ve sabit slayt karelerini PNG olarak yakalar, ardından yüksek kaliteli PDF ve düzenlenebilir PowerPoint (.pptx) sunumu üretir.
 
-## Temel davranış
+---
 
-- Tek video ve oynatma listesi desteği.
-- 1080p tercih edilir; yoksa 720p, 480p ve mevcut en iyi kaliteye iner.
-- İlk videoda sunum alanı bir kez seçilir ve playlist boyunca korunur.
-- İlk sabit, notsuz kare kaydedilir.
-- Karşılaştırma kopyasında parlak kırmızı, mavi, mor, yeşil ve turuncu tahta
-  kalemi izleri temizlenir; kaydedilen PNG orijinal görüntüdür.
-- Aynı koordinatlardaki pikseller karşılaştırılır.
-- Genel değişim eşiği varsayılan olarak `%8`dir; küçük bir soru alanındaki yoğun
-  değişiklikler ayrıca yerel 4×4 bölge kontrolüyle yakalanır.
-- ORB veya “aynı şablona benziyor” yaklaşımı kullanılmaz. Yalnızca piksel olarak
-  neredeyse birebir aynı slayt tekrar kabul edilir.
-- Örnekleme aralığı varsayılan olarak `0,30 saniye`dir.
-- Slayt taraması sürerken sıradaki videolar tek indirme işçisiyle arka planda
-  indirilir.
-- 403 ve geçici ağ hatalarında bağlantı yeniden çıkarılarak kontrollü tekrar
-  denenir.
-- Durdurma düğmesi yarım PNG taramasını temizler; tamamlanan işler ve kaynak
-  videolar korunur.
+## 🚀 Öne Çıkan Özellikler
 
+- **Çoklu Giriş Desteği:**
+  - 🌐 **YouTube URL & Playlist:** Tekil video veya oynatma listesi linklerini otomatik çözümler.
+  - 🎬 **Yerel Video Dosyası:** Bilgisayarınızdaki tekil `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi` videoları işler.
+  - 📁 **Yerel Video Klasörü:** Seçilen bir klasördeki tüm videoları toplu olarak sırayla dönüştürür.
+- **Modern & Sekmeli Arayüz:** İşlem merkezi ve gelişmiş algılama ayarları ayrı sekmelerde toplanmıştır.
+- **Esnek Sunum Alanı (ROI) Seçim Modları:**
+  - *İlk videoda bir kez seç ve tümüne uygula (Önerilen)*
+  - *Her videoda ayrı ayrı sor*
+  - *Sunum alanı seçme (Tam ekranı tara)*
+- **İlk Temiz Kare Yakalama:** Eğitmenin üzerine yazı yazmadığı ilk sabit ve net an kaydedilir.
+- **Tahta Kalemi Filtresi:** Karşılaştırma aşamasında renkli kalem izleri filtrelenir; kaydedilen PNG dosyası tam çözünürlüklü ve orijinaldir.
+- **Akıllı Soru & Şablon Koruma:** Benzer tasarımlı farklı sorular ORB gibi yaklaşımlarla elenmez; aynı-konum piksel farkı ile tüm sorular korunur.
+- **Çoklu Platform:** Windows (`.exe`), Linux (`binary`) ve macOS (`binary`) desteği.
 
-## Mimari
+---
+
+## 🏗️ Mimari Yapı
 
 ```text
 src/youtube_slide_capture/
-├── youtube.py     # yt-dlp, kalite, kimlik, önbellek ve 403 tekrarları
-├── imaging.py     # renk temizleme ve aynı-konum piksel farkları
-├── detector.py    # ilk temiz kare durum makinesi
-├── roi.py         # sunum alanı seçimi
-├── exporters.py   # PDF/PPTX ve tamamlanma işaretleri
-├── pipeline.py    # playlist ve arka plan indirme orkestrasyonu
-├── gui.py         # Tkinter arayüzü
-└── main.py        # giriş noktası ve paket self-test
+├── models.py      # Veri modelleri, ROI modları, giriş tipleri ve ayarlar
+├── youtube.py     # yt-dlp, yerel dosya/klasör çözümleme, kalite ve önbellek
+├── imaging.py     # Renk temizleme ve piksel farkı algoritmaları
+├── detector.py    # İlk temiz kare durum makinesi
+├── roi.py         # Etkileşimli sunum alanı seçimi ve kalıcılık
+├── exporters.py   # PNG koleksiyonundan PDF ve PPTX üretimi
+├── pipeline.py    # Oynatma listesi, yerel kuyruk ve indirme orkestrasyonu
+├── gui.py         # Sekmeli Tkinter kullanıcı arayüzü
+└── main.py        # CLI giriş noktası ve --self-test doğrulaması
 ```
 
-## Windows kullanımı
+---
 
-1. GitHub sayfasındaki **Releases** bölümünü açın.
-2. `youtube-slide-capture.exe` dosyasını indirin.
-3. EXE'yi çalıştırın. Python, BAT veya kurulum yöneticisi gerekmez.
-4. YouTube bağlantısını ve çıktı klasörünü seçin.
-5. İlk videoda sunum alanını fareyle işaretleyip `Enter` tuşuna basın.
+## 💻 Kullanım
 
-Her video klasöründe şunlar birlikte tutulur:
+### Hazır Paketler (GitHub Releases)
 
-```text
-video/
-png/
-Ders Başlığı.pdf
-Ders Başlığı.pptx
-.tamamlandi.json
-```
+1. [Releases](https://github.com/muisik/video-to-slide/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
+   - **Windows:** `youtube-slide-capture-windows-x64.exe`
+   - **Linux:** `youtube-slide-capture-linux-x64`
+   - **macOS:** `youtube-slide-capture-macos-x64`
+2. Programı çalıştırın (Python kurulumu gerektirmez).
+3. Giriş türünü seçin (YouTube, Yerel Video veya Video Klasörü).
+4. Çıktı klasörünü ve ROI modunu belirleyin.
+5. **"Slaytları Yakala"** butonuna basarak işlemi başlatın.
 
-## Kaynaktan geliştirme
+---
+
+## 🛠️ Kaynaktan Çalıştırma ve Geliştirme
 
 ```bash
+# Sanal ortam oluşturma ve etkinleştirme
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
+
+# Bağımlılıkları yükleme
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
+
+# Testleri çalıştırma
 python -m pytest
+
+# Uygulamayı başlatma
 python -m youtube_slide_capture
 ```
 
-Windows EXE derlemesi:
+### Taşınabilir Binary Derleme
 
 ```bash
 python build.py
 ```
 
-Çıktı: `dist/youtube-slide-capture.exe`
+Çıktı `dist/` klasöründe işletim sisteminize göre oluşturulur (`youtube-slide-capture.exe` veya `youtube-slide-capture`).
 
-## GitHub Release akışı
+---
 
-- `main` ve pull request gönderimleri testleri çalıştırır.
-- `v*` biçimindeki bir Git etiketi Windows derlemesini başlatır.
-- Paketlenmiş EXE `--self-test` ile doğrulanır.
-- EXE, SHA-256 ve derleme ortamından üretilen üçüncü taraf lisans dökümü aynı
-  GitHub Release'e yüklenir.
-- `workflow_dispatch` etiketsiz deneme derlemesi üretir ve Actions artifact'i
-  olarak saklar.
+## 📄 Lisans
 
-İlk yayın örneği:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-## Sınırlamalar
-
-- Özel veya silinmiş YouTube videolarına erişim sağlamaz.
-- YouTube tarafındaki değişiklikler nedeniyle yt-dlp'nin güncel tutulması gerekir.
-- Siyah kalem notları renk temizleme filtresinden geçmez.
-- Slaydın kendi parlak ve ince renkli metinleri karşılaştırma kopyasında tahta
-  kalemi sanılabilir; orijinal PNG bundan etkilenmez.
-- Windows EXE, GitHub'ın `windows-latest` koşucusunda üretilir; Linux üzerinde
-  Windows EXE derlenmez.
-
-## Lisans
-
-Kaynak kod MIT © 2026 Muhammet Işık. Windows paketi üçüncü taraf bileşenler
-içerir; her Release ile yayımlanan `THIRD_PARTY_LICENSES.txt` ve
-`THIRD_PARTY_NOTICES.md` dosyalarına bakın.
+Bu proje MIT lisansı ile lisanslanmıştır. Dağıtılan paketler `THIRD_PARTY_NOTICES.md` ve `THIRD_PARTY_LICENSES.txt` içerisinde belirtilen açık kaynaklı kütüphaneleri içerir.

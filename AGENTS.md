@@ -1,4 +1,4 @@
-# YouTube Slide Capture — Agent Instructions
+# YouTube & Local Video Slide Capture — Agent Instructions
 
 ## Operating mode
 
@@ -10,26 +10,27 @@
 
 ## Product boundary
 
-This is a local-first Windows desktop utility that:
+This is a local-first cross-platform desktop utility that:
 
-1. resolves a YouTube video or playlist;
-2. downloads sources at the selected maximum quality;
-3. lets the user select the presentation ROI;
+1. resolves a YouTube video/playlist, local video file, or local folder of videos;
+2. downloads YouTube sources at the selected maximum quality (or directly loads local files);
+3. supports configurable presentation ROI selection (once, every video, or full-frame);
 4. captures the first clean stable frame for each distinct slide;
-5. exports PNG, PDF and PPTX;
-6. keeps the source video beside the outputs.
+5. exports high-resolution PNG, PDF and PPTX;
+6. preserves original source videos and outputs side-by-side.
 
 It does not bypass private/deleted video access and it is not a hosted service.
 
 ## Architecture boundaries
 
-- `youtube.py`: yt-dlp, retries, quality selection, video identity and cache.
+- `models.py`: dataclasses, enums (RoiMode, InputSourceType), defaults and configuration structures.
+- `youtube.py`: yt-dlp, input source resolution (YouTube, local file, folder), retries, quality selection, video identity and cache.
 - `imaging.py`: same-position image normalization and comparison primitives.
 - `detector.py`: slide-state machine only.
 - `roi.py`: interactive ROI selection and persistence.
 - `exporters.py`: PNG collection to PDF/PPTX and completion markers.
-- `pipeline.py`: playlist orchestration and background download queue.
-- `gui.py`: Tkinter UI only; no detector or yt-dlp logic.
+- `pipeline.py`: batch/playlist orchestration, local queue, and background download queue.
+- `gui.py`: Tkinter tabbed UI only; no detector or yt-dlp logic.
 - `main.py`: process entry point and packaged self-test.
 
 Do not reintroduce ORB/template similarity into duplicate detection. Two questions
@@ -63,13 +64,16 @@ Default intent:
 Changes to these semantics require tests and matching updates to
 `business/NOTES.md`.
 
-## Packaging contract
+## Packaging & Cross-Platform contract
 
-- Users download one portable `youtube-slide-capture.exe` from Releases.
+- Users download standalone portable binaries from GitHub Releases:
+  - Windows: `youtube-slide-capture-windows-x64.exe`
+  - Linux: `youtube-slide-capture-linux-x64`
+  - macOS: `youtube-slide-capture-macos-x64`
 - Do not add BAT/PowerShell launchers or runtime installers.
 - `python build.py` is the canonical developer build command.
-- `v*` tags build on `windows-latest`, smoke-test the EXE and publish it.
-- Keep `--self-test` GUI-free so CI can validate a windowed executable.
+- `v*` tags build on `windows-latest`, `ubuntu-latest`, and `macos-latest`, smoke-test the binaries and publish them.
+- Keep `--self-test` GUI-free so CI can validate windowed executables headlessly.
 - Packaging changes must preserve bundled yt-dlp and imageio-ffmpeg data/binaries.
 
 ## Verification
@@ -77,7 +81,7 @@ Changes to these semantics require tests and matching updates to
 ```bash
 python -m pytest
 python -m youtube_slide_capture --self-test
-python build.py  # Windows release verification
+python build.py  # Standalone release verification
 ```
 
 Live YouTube downloads are not part of the default test suite.
