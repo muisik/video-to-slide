@@ -2,11 +2,12 @@
 
 ## Operating mode
 
-- Read `business/BOARD.md` before changing code, tests, packaging, CI, or README.
-- Keep active critical work in `business/BOARD.md`.
-- Keep rationale, deferred hardening and known risks in `business/NOTES.md`.
-- Record completed milestones and verification in `business/HISTORY.md`.
+- Read `project-memory/BOARD.md` before changing code, tests, packaging, CI, or README.
+- Keep active critical work in `project-memory/BOARD.md`.
+- Keep rationale, deferred hardening and known risks in `project-memory/NOTES.md`.
+- Record completed milestones and verification in `project-memory/HISTORY.md`.
 - Preserve unrelated user work and do not force-push.
+
 
 ## Product boundary
 
@@ -62,7 +63,8 @@ Default intent:
 - accept some extra output rather than silently lose a real question.
 
 Changes to these semantics require tests and matching updates to
-`business/NOTES.md`.
+`project-memory/NOTES.md`.
+
 
 ## Packaging & Cross-Platform contract
 
