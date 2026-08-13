@@ -10,11 +10,11 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from . import __version__
+from .i18n import t
 from .models import (
     DEFAULT_DUPLICATE_THRESHOLD,
     DEFAULT_LOCAL_CHANGE_THRESHOLD,
     DEFAULT_NEW_SLIDE_THRESHOLD,
-    DEFAULT_QUALITY_LABEL,
     DEFAULT_SAMPLE_INTERVAL,
     DEFAULT_STABLE_SECONDS,
     DEFAULT_STABLE_THRESHOLD,
@@ -30,18 +30,18 @@ from .pipeline import ProcessingPipeline
 class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title(f"Video to Slide — Slayt Yakalayıcı v{__version__}")
-        self.root.geometry("880x820")
-        self.root.minsize(780, 700)
+        self.lang = "tr"
+        self.root.title(t("app_title", self.lang, version=__version__))
+        self.root.geometry("780x640")
+        self.root.minsize(680, 520)
 
         self.log_queue: queue.Queue[str] = queue.Queue()
         self.source_type = tk.StringVar(value=InputSourceType.YOUTUBE.value)
         self.input_path = tk.StringVar()
         self.output_dir = tk.StringVar(value=str(Path.home() / "Desktop"))
-        self.roi_mode_label = tk.StringVar(
-            value="İlk videoda bir kez seç ve tümüne uygula (Önerilir)"
-        )
-        self.video_quality = tk.StringVar(value=DEFAULT_QUALITY_LABEL)
+
+        self.roi_mode_label = tk.StringVar(value=t("roi_first", self.lang))
+        self.video_quality = tk.StringVar(value=t("quality_highest", self.lang))
 
         # Çıktı Formatı Bayrakları
         self.export_png = tk.BooleanVar(value=True)
@@ -62,143 +62,189 @@ class App:
         self._poll_log()
 
     def _build(self) -> None:
-        notebook = ttk.Notebook(self.root)
-        notebook.pack(fill="both", expand=True, padx=12, pady=12)
+        # Üst Başlık ve Dil Seçimi Çubuğu
+        top_bar = ttk.Frame(self.root, padding=(12, 8, 12, 2))
+        top_bar.pack(fill="x")
 
-        tab_main = ttk.Frame(notebook, padding=14)
-        tab_settings = ttk.Frame(notebook, padding=14)
+        self.lbl_header = ttk.Label(
+            top_bar,
+            text=t("header_title", self.lang),
+            font=("Segoe UI", 14, "bold"),
+        )
+        self.lbl_header.pack(side="left")
 
-        notebook.add(tab_main, text="🎬  İşlem Merkezi")
-        notebook.add(tab_settings, text="⚙️  Gelişmiş Algılama Ayarları")
+        lang_frame = ttk.Frame(top_bar)
+        lang_frame.pack(side="right")
 
-        self._build_main_tab(tab_main)
-        self._build_settings_tab(tab_settings)
+        self.lbl_lang = ttk.Label(lang_frame, text=t("lang_switch", self.lang))
+        self.lbl_lang.pack(side="left", padx=(0, 4))
+
+        self.lang_combo = ttk.Combobox(
+            lang_frame,
+            values=["Türkçe 🇹🇷", "English 🇬🇧"],
+            state="readonly",
+            width=12,
+        )
+        self.lang_combo.set("Türkçe 🇹🇷" if self.lang == "tr" else "English 🇬🇧")
+        self.lang_combo.bind("<<ComboboxSelected>>", self._on_language_change)
+        self.lang_combo.pack(side="left")
+
+        # Sekmeli Yapı
+        self.notebook = ttk.Notebook(self.root)
+        self.notebook.pack(fill="both", expand=True, padx=12, pady=(4, 10))
+
+        self.tab_main = ttk.Frame(self.notebook, padding=10)
+        self.tab_settings = ttk.Frame(self.notebook, padding=10)
+
+        self.notebook.add(self.tab_main, text=t("tab_main", self.lang))
+        self.notebook.add(self.tab_settings, text=t("tab_settings", self.lang))
+
+        self._build_main_tab(self.tab_main)
+        self._build_settings_tab(self.tab_settings)
 
     def _build_main_tab(self, parent: ttk.Frame) -> None:
         parent.columnconfigure(1, weight=1)
-        parent.rowconfigure(9, weight=1)
-
-        # Başlık
-        ttk.Label(
-            parent,
-            text="Video to Slide — Otomatik Slayt ve Not Çıkarıcı",
-            font=("", 15, "bold"),
-        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 10))
+        parent.rowconfigure(7, weight=1)
 
         # Giriş Kaynağı Seçimi
-        source_frame = ttk.LabelFrame(parent, text="Giriş Kaynağı Türü", padding=8)
-        source_frame.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(0, 8))
+        self.source_frame = ttk.LabelFrame(
+            parent, text=t("source_group", self.lang), padding=(8, 4)
+        )
+        self.source_frame.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 6))
 
-        sources = [
-            ("🌐 YouTube (URL / Playlist)", InputSourceType.YOUTUBE.value),
-            ("🎬 Yerel Tek Video Dosyası", InputSourceType.LOCAL_FILE.value),
-            ("📁 Yerel Video Klasörü (Toplu)", InputSourceType.LOCAL_FOLDER.value),
-        ]
-        for col, (text, value) in enumerate(sources):
-            ttk.Radiobutton(
-                source_frame,
-                text=text,
-                value=value,
-                variable=self.source_type,
-                command=self._on_source_type_change,
-            ).grid(row=0, column=col, padx=12, pady=3, sticky="w")
+        self.rb_youtube = ttk.Radiobutton(
+            self.source_frame,
+            text=t("source_youtube", self.lang),
+            value=InputSourceType.YOUTUBE.value,
+            variable=self.source_type,
+            command=self._on_source_type_change,
+        )
+        self.rb_youtube.grid(row=0, column=0, padx=(8, 16), pady=2, sticky="w")
+
+        self.rb_file = ttk.Radiobutton(
+            self.source_frame,
+            text=t("source_file", self.lang),
+            value=InputSourceType.LOCAL_FILE.value,
+            variable=self.source_type,
+            command=self._on_source_type_change,
+        )
+        self.rb_file.grid(row=0, column=1, padx=(0, 16), pady=2, sticky="w")
+
+        self.rb_folder = ttk.Radiobutton(
+            self.source_frame,
+            text=t("source_folder", self.lang),
+            value=InputSourceType.LOCAL_FOLDER.value,
+            variable=self.source_type,
+            command=self._on_source_type_change,
+        )
+        self.rb_folder.grid(row=0, column=2, padx=(0, 8), pady=2, sticky="w")
 
         # Giriş Yolu / URL
-        self.input_label = ttk.Label(parent, text="YouTube bağlantısı:")
-        self.input_label.grid(row=2, column=0, sticky="w", pady=4)
+        self.input_label = ttk.Label(parent, text=t("label_youtube", self.lang))
+        self.input_label.grid(row=1, column=0, sticky="w", pady=3)
         ttk.Entry(parent, textvariable=self.input_path).grid(
-            row=2, column=1, sticky="ew", padx=(6, 6), pady=4
+            row=1, column=1, sticky="ew", padx=(6, 6), pady=3
         )
         self.browse_button = ttk.Button(
-            parent, text="Gözat...", command=self._browse_input, width=10
+            parent, text=t("btn_browse", self.lang), command=self._browse_input, width=10
         )
-        self.browse_button.grid(row=2, column=2, sticky="ew", pady=4)
+        self.browse_button.grid(row=1, column=2, sticky="ew", pady=3)
 
         # Çıktı Klasörü
-        ttk.Label(parent, text="Çıktı klasörü:").grid(row=3, column=0, sticky="w", pady=4)
+        self.lbl_output = ttk.Label(parent, text=t("label_output", self.lang))
+        self.lbl_output.grid(row=2, column=0, sticky="w", pady=3)
         ttk.Entry(parent, textvariable=self.output_dir).grid(
-            row=3, column=1, sticky="ew", padx=(6, 6), pady=4
+            row=2, column=1, sticky="ew", padx=(6, 6), pady=3
         )
-        ttk.Button(parent, text="Klasör Seç", command=self._choose_output, width=10).grid(
-            row=3, column=2, sticky="ew", pady=4
+        self.btn_output = ttk.Button(
+            parent, text=t("btn_choose_folder", self.lang), command=self._choose_output, width=10
         )
+        self.btn_output.grid(row=2, column=2, sticky="ew", pady=3)
 
-        # Çıktı Formatları (PNG, PDF, PPTX)
-        formats_box = ttk.LabelFrame(parent, text="Üretilecek Çıktı Formatları", padding=8)
-        formats_box.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(4, 6))
+        # Çıktı Formatları
+        self.formats_box = ttk.LabelFrame(
+            parent, text=t("formats_group", self.lang), padding=(8, 4)
+        )
+        self.formats_box.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(4, 6))
 
-        ttk.Checkbutton(
-            formats_box, text="🖼️  PNG Görselleri (png/)", variable=self.export_png
-        ).grid(row=0, column=0, padx=(10, 20), pady=2, sticky="w")
+        self.cb_png = ttk.Checkbutton(
+            self.formats_box, text=t("format_png", self.lang), variable=self.export_png
+        )
+        self.cb_png.grid(row=0, column=0, padx=(8, 20), pady=2, sticky="w")
 
-        ttk.Checkbutton(
-            formats_box, text="📄  PDF Belgesi (.pdf)", variable=self.export_pdf
-        ).grid(row=0, column=1, padx=(0, 20), pady=2, sticky="w")
+        self.cb_pdf = ttk.Checkbutton(
+            self.formats_box, text=t("format_pdf", self.lang), variable=self.export_pdf
+        )
+        self.cb_pdf.grid(row=0, column=1, padx=(0, 20), pady=2, sticky="w")
 
-        ttk.Checkbutton(
-            formats_box, text="📊  PowerPoint (.pptx)", variable=self.export_pptx
-        ).grid(row=0, column=2, padx=(0, 10), pady=2, sticky="w")
+        self.cb_pptx = ttk.Checkbutton(
+            self.formats_box, text=t("format_pptx", self.lang), variable=self.export_pptx
+        )
+        self.cb_pptx.grid(row=0, column=2, padx=(0, 8), pady=2, sticky="w")
 
-        # Temel Seçenekler Grubu (ROI ve Kalite)
+        # Seçenekler (Sunum Alanı ve Kalite)
         options_frame = ttk.Frame(parent)
-        options_frame.grid(row=5, column=0, columnspan=3, sticky="ew", pady=6)
-        options_frame.columnconfigure(1, weight=1)
-        options_frame.columnconfigure(3, weight=1)
+        options_frame.grid(row=4, column=0, columnspan=3, sticky="ew", pady=4)
+        options_frame.columnconfigure(1, weight=3)
+        options_frame.columnconfigure(3, weight=2)
 
-        ttk.Label(options_frame, text="Sunum alanı (ROI):").grid(
-            row=0, column=0, sticky="w", padx=(0, 6), pady=3
-        )
-        ttk.Combobox(
+        self.lbl_roi = ttk.Label(options_frame, text=t("label_roi", self.lang))
+        self.lbl_roi.grid(row=0, column=0, sticky="w", padx=(0, 6), pady=2)
+
+        self.roi_combo = ttk.Combobox(
             options_frame,
             textvariable=self.roi_mode_label,
-            values=list(ROI_MODE_CHOICES.keys()),
             state="readonly",
-        ).grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=3)
+        )
+        self._update_roi_choices()
+        self.roi_combo.grid(row=0, column=1, sticky="ew", padx=(0, 14), pady=2)
 
-        self.quality_label = ttk.Label(options_frame, text="YouTube kalitesi:")
-        self.quality_label.grid(row=0, column=2, sticky="w", padx=(0, 6), pady=3)
+        self.quality_label = ttk.Label(options_frame, text=t("label_quality", self.lang))
+        self.quality_label.grid(row=0, column=2, sticky="w", padx=(0, 6), pady=2)
+
         self.quality_combo = ttk.Combobox(
             options_frame,
             textvariable=self.video_quality,
-            values=list(QUALITY_CHOICES.keys()),
             state="readonly",
-            width=22,
+            width=16,
         )
-        self.quality_combo.grid(row=0, column=3, sticky="ew", pady=3)
+        self._update_quality_choices()
+        self.quality_combo.grid(row=0, column=3, sticky="ew", pady=2)
 
         # Aksiyon Butonları
         btn_frame = ttk.Frame(parent)
-        btn_frame.grid(row=6, column=0, columnspan=3, sticky="ew", pady=6)
+        btn_frame.grid(row=5, column=0, columnspan=3, sticky="ew", pady=6)
         btn_frame.columnconfigure(0, weight=3)
         btn_frame.columnconfigure(1, weight=1)
 
         self.start_button = ttk.Button(
             btn_frame,
-            text="▶️  Slaytları Yakala ve Çıktıları Oluştur",
+            text=t("btn_start", self.lang),
             command=self._start,
         )
-        self.start_button.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=4)
+        self.start_button.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=3)
 
         self.stop_button = ttk.Button(
             btn_frame,
-            text="⏹️ Durdur",
+            text=t("btn_stop", self.lang),
             command=self._stop,
             state="disabled",
         )
-        self.stop_button.grid(row=0, column=1, sticky="ew", ipady=4)
+        self.stop_button.grid(row=0, column=1, sticky="ew", ipady=3)
 
-        # Log Başlığı & Bilgi
-        ttk.Label(parent, text="İşlem Günlüğü ve Durum:", font=("", 10, "bold")).grid(
-            row=8, column=0, columnspan=3, sticky="w", pady=(8, 4)
+        # Log Başlığı
+        self.lbl_log = ttk.Label(
+            parent, text=t("log_title", self.lang), font=("Segoe UI", 9, "bold")
         )
+        self.lbl_log.grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 2))
 
-        # Log Alanı
+        # Log Kutusu
         log_frame = ttk.Frame(parent)
-        log_frame.grid(row=9, column=0, columnspan=3, sticky="nsew")
+        log_frame.grid(row=7, column=0, columnspan=3, sticky="nsew")
         log_frame.rowconfigure(0, weight=1)
         log_frame.columnconfigure(0, weight=1)
 
-        self.log_box = tk.Text(log_frame, height=11, wrap="word", state="disabled")
+        self.log_box = tk.Text(log_frame, height=8, wrap="word", state="disabled")
         self.log_box.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(log_frame, orient="vertical", command=self.log_box.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
@@ -208,94 +254,160 @@ class App:
         parent.columnconfigure(1, weight=1)
         parent.columnconfigure(3, weight=1)
 
-        ttk.Label(
+        self.lbl_settings_title = ttk.Label(
             parent,
-            text="Algılama ve Karşılaştırma Hassasiyeti",
-            font=("", 13, "bold"),
-        ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 12))
+            text=t("settings_title", self.lang),
+            font=("Segoe UI", 11, "bold"),
+        )
+        self.lbl_settings_title.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 8))
 
+        self.field_labels: dict[str, ttk.Label] = {}
         fields = [
-            ("Örnekleme aralığı (sn):", self.sample_interval, 1, 0, "Videonun kaç saniyede bir taranacağını belirler (Örn: 0.30)"),
-            ("Genel slayt değişim eşiği (%):", self.new_slide_threshold, 1, 2, "Tüm karedeki piksel farkı bu oranı aşarsa yeni slayt sayılır"),
-            ("Yerel grid değişim eşiği (%):", self.local_change_threshold, 2, 0, "Küçük soru/cevap değişimlerini yakalamak için 4x4 ızgara eşiği"),
-            ("Sabit kare fark toleransı (%):", self.stable_threshold, 2, 2, "Hareketsiz kareleri tespit etmek için kabul edilen piksel farkı"),
-            ("Gerekli sabit kalma süresi (sn):", self.stable_seconds, 3, 0, "Slaytın net ve sabit sayılması için geçmesi gereken süre"),
-            ("Birebir kopya eleme eşiği (%):", self.duplicate_threshold, 3, 2, "Aynı slaytın tekrar kaydedilmesini önleyen yakınlık eşiği"),
+            ("lbl_sample_interval", self.sample_interval, 1, 0),
+            ("lbl_new_slide", self.new_slide_threshold, 1, 2),
+            ("lbl_local_change", self.local_change_threshold, 2, 0),
+            ("lbl_stable_diff", self.stable_threshold, 2, 2),
+            ("lbl_stable_sec", self.stable_seconds, 3, 0),
+            ("lbl_duplicate", self.duplicate_threshold, 3, 2),
         ]
 
-        for label_text, var, row, col, _hint in fields:
-            ttk.Label(parent, text=label_text).grid(
-                row=row, column=col, sticky="w", padx=(0, 8), pady=8
-            )
-            ttk.Entry(parent, textvariable=var, width=14).grid(
-                row=row, column=col + 1, sticky="ew", padx=(0, 16), pady=8
+        for key, var, row, col in fields:
+            lbl = ttk.Label(parent, text=t(key, self.lang))
+            lbl.grid(row=row, column=col, sticky="w", padx=(0, 6), pady=6)
+            self.field_labels[key] = lbl
+            ttk.Entry(parent, textvariable=var, width=12).grid(
+                row=row, column=col + 1, sticky="ew", padx=(0, 12), pady=6
             )
 
         # Bilgilendirme Kutusu
-        info_box = ttk.LabelFrame(parent, text="💡 Algılama Mantığı ve Kurallar", padding=12)
-        info_box.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(18, 12))
-
-        info_text = (
-            "• İlk Temiz Kare İlkesi: Eğitmenin yazı yazmaya başlamadan önceki ilk temiz ve sabit "
-            "hali yakalanır.\n"
-            "• Tahta Kalemi Maskeleme: Karşılaştırmada parlak renkli kalem darbeleri filtrelenir; "
-            "kaydedilen PNG orijinal ve tam kalitededir.\n"
-            "• Soru Şablonu Koruma: Benzer tasarımlı farklı sorular ORB benzerliğiyle ezilmez; "
-            "piksel tabanlı güvenli fark kullanılır."
+        self.info_box = ttk.LabelFrame(
+            parent, text=t("info_title", self.lang), padding=(10, 8)
         )
-        ttk.Label(info_box, text=info_text, justify="left", wraplength=760).pack(fill="x")
+        self.info_box.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(12, 8))
+
+        self.lbl_info_text = ttk.Label(
+            self.info_box, text=t("info_text", self.lang), justify="left", wraplength=700
+        )
+        self.lbl_info_text.pack(fill="x")
 
         # Sıfırlama Butonu
-        ttk.Button(
+        self.btn_reset = ttk.Button(
             parent,
-            text="🔄 Varsayılan Algılama Değerlerine Sıfırla",
+            text=t("btn_reset", self.lang),
             command=self._reset_settings,
-        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=10)
+        )
+        self.btn_reset.grid(row=5, column=0, columnspan=2, sticky="w", pady=6)
+
+    def _update_roi_choices(self) -> None:
+        choices = [
+            t("roi_first", self.lang),
+            t("roi_every", self.lang),
+            t("roi_full", self.lang),
+        ]
+        self.roi_combo["values"] = choices
+        if self.roi_mode_label.get() not in choices:
+            self.roi_mode_label.set(choices[0])
+
+    def _update_quality_choices(self) -> None:
+        choices = [
+            t("quality_highest", self.lang),
+            t("quality_1080", self.lang),
+            t("quality_720", self.lang),
+            t("quality_480", self.lang),
+            t("quality_360", self.lang),
+        ]
+        self.quality_combo["values"] = choices
+        if self.video_quality.get() not in choices:
+            self.video_quality.set(choices[0])
+
+    def _on_language_change(self, _event: Optional[tk.Event] = None) -> None:
+        val = self.lang_combo.get()
+        self.lang = "tr" if "Türkçe" in val else "en"
+        self._refresh_ui_texts()
+
+    def _refresh_ui_texts(self) -> None:
+        self.root.title(t("app_title", self.lang, version=__version__))
+        self.lbl_header.configure(text=t("header_title", self.lang))
+        self.lbl_lang.configure(text=t("lang_switch", self.lang))
+
+        self.notebook.tab(0, text=t("tab_main", self.lang))
+        self.notebook.tab(1, text=t("tab_settings", self.lang))
+
+        self.source_frame.configure(text=t("source_group", self.lang))
+        self.rb_youtube.configure(text=t("source_youtube", self.lang))
+        self.rb_file.configure(text=t("source_file", self.lang))
+        self.rb_folder.configure(text=t("source_folder", self.lang))
+
+        self._on_source_type_change()
+        self.lbl_output.configure(text=t("label_output", self.lang))
+        self.browse_button.configure(text=t("btn_browse", self.lang))
+        self.btn_output.configure(text=t("btn_choose_folder", self.lang))
+
+        self.formats_box.configure(text=t("formats_group", self.lang))
+        self.cb_png.configure(text=t("format_png", self.lang))
+        self.cb_pdf.configure(text=t("format_pdf", self.lang))
+        self.cb_pptx.configure(text=t("format_pptx", self.lang))
+
+        self.lbl_roi.configure(text=t("label_roi", self.lang))
+        self.quality_label.configure(text=t("label_quality", self.lang))
+        self._update_roi_choices()
+        self._update_quality_choices()
+
+        self.start_button.configure(text=t("btn_start", self.lang))
+        self.stop_button.configure(text=t("btn_stop", self.lang))
+        self.lbl_log.configure(text=t("log_title", self.lang))
+
+        self.lbl_settings_title.configure(text=t("settings_title", self.lang))
+        for key, lbl in self.field_labels.items():
+            lbl.configure(text=t(key, self.lang))
+
+        self.info_box.configure(text=t("info_title", self.lang))
+        self.lbl_info_text.configure(text=t("info_text", self.lang))
+        self.btn_reset.configure(text=t("btn_reset", self.lang))
 
     def _on_source_type_change(self) -> None:
         st = self.source_type.get()
         if st == InputSourceType.YOUTUBE.value:
-            self.input_label.configure(text="YouTube bağlantısı:")
+            self.input_label.configure(text=t("label_youtube", self.lang))
             self.quality_combo.configure(state="readonly")
         elif st == InputSourceType.LOCAL_FILE.value:
-            self.input_label.configure(text="Yerel video dosyası:")
+            self.input_label.configure(text=t("label_file", self.lang))
             self.quality_combo.configure(state="disabled")
         else:
-            self.input_label.configure(text="Yerel video klasörü:")
+            self.input_label.configure(text=t("label_folder", self.lang))
             self.quality_combo.configure(state="disabled")
 
     def _browse_input(self) -> None:
         st = self.source_type.get()
         if st == InputSourceType.LOCAL_FILE.value:
             chosen = filedialog.askopenfilename(
-                title="Video Dosyası Seçin",
+                title="Video",
                 filetypes=[
-                    ("Video Dosyaları", "*.mp4;*.mkv;*.mov;*.webm;*.avi;*.m4v"),
-                    ("Tüm Dosyalar", "*.*"),
+                    ("Video Files", "*.mp4;*.mkv;*.mov;*.webm;*.avi;*.m4v"),
+                    ("All Files", "*.*"),
                 ],
             )
             if chosen:
                 self.input_path.set(chosen)
         elif st == InputSourceType.LOCAL_FOLDER.value:
-            chosen = filedialog.askdirectory(title="Video Klasörü Seçin")
+            chosen = filedialog.askdirectory(title="Folder")
             if chosen:
                 self.input_path.set(chosen)
         else:
-            # YouTube modunda panodan yapıştırma kolaylığı
             try:
                 clipboard_text = self.root.clipboard_get().strip()
                 if "youtube.com" in clipboard_text or "youtu.be" in clipboard_text:
                     self.input_path.set(clipboard_text)
-                    self._log(f"Panodaki YouTube bağlantısı yapıştırıldı: {clipboard_text}")
+                    self._log(f"URL: {clipboard_text}")
                 else:
                     messagebox.showinfo(
-                        "YouTube Modu",
-                        "YouTube video veya oynatma listesi (playlist) linkini metin kutusuna yapıştırın.",
+                        t("msg_info", self.lang),
+                        t("msg_missing_input", self.lang),
                     )
             except Exception:
                 messagebox.showinfo(
-                    "YouTube Modu",
-                    "YouTube video veya oynatma listesi (playlist) linkini metin kutusuna yapıştırın.",
+                    t("msg_info", self.lang),
+                    t("msg_missing_input", self.lang),
                 )
 
     def _choose_output(self) -> None:
@@ -310,7 +422,7 @@ class App:
         self.stable_threshold.set(str(DEFAULT_STABLE_THRESHOLD))
         self.stable_seconds.set(str(DEFAULT_STABLE_SECONDS))
         self.duplicate_threshold.set(str(DEFAULT_DUPLICATE_THRESHOLD))
-        messagebox.showinfo("Bilgi", "Algılama ayarları önerilen varsayılan değerlere sıfırlandı.")
+        messagebox.showinfo(t("msg_info", self.lang), t("msg_reset_done", self.lang))
 
     def _log(self, message: str) -> None:
         self.log_queue.put(message)
@@ -332,33 +444,41 @@ class App:
         try:
             return float(value.strip().replace(",", "."))
         except ValueError as exc:
-            raise ValueError(f"{field_name} sayısal olmalı.") from exc
+            raise ValueError(f"{field_name} must be numeric.") from exc
 
     def _read_settings(self) -> DetectionSettings:
+        raw_quality = self.video_quality.get().replace("p", "").strip()
+        height_val = QUALITY_CHOICES.get(self.video_quality.get())
+        if height_val is None:
+            try:
+                height_val = int(raw_quality)
+            except ValueError:
+                height_val = 1080
+
         settings = DetectionSettings(
-            sample_interval=self._number(self.sample_interval.get(), "Örnekleme aralığı"),
-            new_slide_threshold=self._number(self.new_slide_threshold.get(), "Genel değişim"),
-            local_change_threshold=self._number(self.local_change_threshold.get(), "Yerel değişim"),
-            stable_threshold=self._number(self.stable_threshold.get(), "Sabit kare farkı"),
-            stable_seconds=self._number(self.stable_seconds.get(), "Sabit kalma süresi"),
-            duplicate_threshold=self._number(self.duplicate_threshold.get(), "Tekrar farkı"),
-            max_video_height=QUALITY_CHOICES.get(self.video_quality.get(), 1080),
+            sample_interval=self._number(self.sample_interval.get(), "Sample interval"),
+            new_slide_threshold=self._number(self.new_slide_threshold.get(), "New slide threshold"),
+            local_change_threshold=self._number(self.local_change_threshold.get(), "Local threshold"),
+            stable_threshold=self._number(self.stable_threshold.get(), "Stable diff threshold"),
+            stable_seconds=self._number(self.stable_seconds.get(), "Stable duration"),
+            duplicate_threshold=self._number(self.duplicate_threshold.get(), "Duplicate threshold"),
+            max_video_height=height_val,
             export_png=self.export_png.get(),
             export_pdf=self.export_pdf.get(),
             export_pptx=self.export_pptx.get(),
         )
         if not 0.10 <= settings.sample_interval <= 2.0:
-            raise ValueError("Örnekleme aralığı 0,10–2 saniye arasında olmalı.")
+            raise ValueError("Sampling interval must be between 0.10–2.0 seconds.")
         for name, value in [
-            ("Genel değişim", settings.new_slide_threshold),
-            ("Yerel değişim", settings.local_change_threshold),
-            ("Sabit kare farkı", settings.stable_threshold),
-            ("Tekrar farkı", settings.duplicate_threshold),
+            ("New slide", settings.new_slide_threshold),
+            ("Local change", settings.local_change_threshold),
+            ("Stable diff", settings.stable_threshold),
+            ("Duplicate", settings.duplicate_threshold),
         ]:
             if not 0 <= value <= 100:
-                raise ValueError(f"{name} %0–100 arasında olmalı.")
+                raise ValueError(f"{name} must be between 0–100%.")
         if not 0.20 <= settings.stable_seconds <= 5.0:
-            raise ValueError("Sabit kalma süresi 0,20–5 saniye arasında olmalı.")
+            raise ValueError("Stable duration must be between 0.20–5.0 seconds.")
         return settings
 
     def _stop(self) -> None:
@@ -368,36 +488,35 @@ class App:
             return
         self.stop_event.set()
         self.stop_button.configure(state="disabled")
-        self._log(
-            "Durdurma istendi. Mevcut işlem güvenli noktada kesilecek; "
-            "tamamlanmış çıktılar korunacak."
-        )
+        self._log(t("log_stopping", self.lang))
 
     def _start(self) -> None:
         input_val = self.input_path.get().strip()
         if not input_val:
             messagebox.showerror(
-                "Eksik bilgi", "Lütfen bir YouTube bağlantısı veya yerel video/klasör yolu girin."
+                t("msg_error", self.lang),
+                t("msg_missing_input", self.lang),
             )
             return
 
         if not (self.export_png.get() or self.export_pdf.get() or self.export_pptx.get()):
             messagebox.showerror(
-                "Format seçimi", "Lütfen en az bir çıktı formatı (PNG, PDF veya PowerPoint) seçin."
+                t("msg_error", self.lang),
+                t("msg_missing_format", self.lang),
             )
             return
 
         try:
             settings = self._read_settings()
         except ValueError as exc:
-            messagebox.showerror("Ayar hatası", str(exc))
+            messagebox.showerror(t("msg_error", self.lang), str(exc))
             return
 
         output_root = Path(self.output_dir.get()).expanduser()
         try:
             output_root.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            messagebox.showerror("Klasör hatası", str(exc))
+            messagebox.showerror(t("msg_error", self.lang), str(exc))
             return
 
         roi_mode = ROI_MODE_CHOICES.get(
@@ -410,7 +529,7 @@ class App:
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
         self._log("=" * 60)
-        self._log("İşlem başlatıldı.")
+        self._log(t("log_started", self.lang))
         self.worker_thread = threading.Thread(
             target=self._worker,
             args=(input_val, output_root, roi_mode, source_type, settings),
@@ -435,21 +554,22 @@ class App:
                 settings=settings,
                 stop_event=self.stop_event,
             )
-            title = "Durduruldu" if result.stopped else "Tamamlandı"
-            summary = (
-                f"{'İşlem durduruldu' if result.stopped else 'İşlem tamamlandı'}.\n\n"
-                f"Yeni işlenen: {result.processed}\n"
-                f"Zaten hazır olduğu için atlanan: {result.skipped}\n"
-                f"Hatalı: {len(result.failures)}"
+            title = t("msg_stopped" if result.stopped else "msg_completed", self.lang)
+            summary = t(
+                "msg_processed",
+                self.lang,
+                processed=result.processed,
+                skipped=result.skipped,
+                failures=len(result.failures),
             )
             if result.failures:
-                summary += f"\n\nHata özeti:\n{result.collection_root / 'playlist_hata_ozeti.txt'}"
+                summary += f"\n\nLog: {result.collection_root / 'playlist_hata_ozeti.txt'}"
             self.root.after(
                 0,
                 lambda: messagebox.showinfo(title, summary),
             )
         except Exception as exc:
-            self._log(f"HATA: {exc}")
+            self._log(f"ERROR: {exc}")
             try:
                 (output_root / "slayt_hata_logu.txt").write_text(
                     traceback.format_exc(),
@@ -459,7 +579,7 @@ class App:
                 pass
             self.root.after(
                 0,
-                lambda: messagebox.showerror("İşlem başarısız", str(exc)),
+                lambda: messagebox.showerror(t("msg_error", self.lang), str(exc)),
             )
         finally:
             self.root.after(0, lambda: self.start_button.configure(state="normal"))

@@ -15,12 +15,14 @@ DEFAULT_STABLE_SECONDS = 0.60
 DEFAULT_DUPLICATE_THRESHOLD = 0.25
 DEFAULT_PIXEL_THRESHOLD = 20
 
-DEFAULT_QUALITY_LABEL = "Otomatik (1080p → 720p → 480p)"
+DEFAULT_QUALITY_LABEL = "En Yüksek Kalite"
 QUALITY_CHOICES = {
-    DEFAULT_QUALITY_LABEL: 1080,
-    "En fazla 1080p": 1080,
-    "En fazla 720p": 720,
-    "En fazla 480p": 480,
+    "En Yüksek Kalite": 1080,
+    "Highest Quality": 1080,
+    "1080p": 1080,
+    "720p": 720,
+    "480p": 480,
+    "360p": 360,
 }
 
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".avi"}
@@ -39,10 +41,14 @@ class RoiMode(str, Enum):
 
 
 ROI_MODE_CHOICES = {
-    "İlk videoda bir kez seç ve tümüne uygula (Önerilir)": RoiMode.FIRST_VIDEO_ONLY,
-    "Her videoda ayrı ayrı sor": RoiMode.EVERY_VIDEO,
-    "Sunum alanı seçme (Tam ekranı tara)": RoiMode.FULL_FRAME,
+    "İlk videoda bir kez seç (Önerilen)": RoiMode.FIRST_VIDEO_ONLY,
+    "Select once on first video (Recommended)": RoiMode.FIRST_VIDEO_ONLY,
+    "Her videoda ayrı seç": RoiMode.EVERY_VIDEO,
+    "Select on every video": RoiMode.EVERY_VIDEO,
+    "Seçim yapma (Tam ekran)": RoiMode.FULL_FRAME,
+    "No selection (Full frame)": RoiMode.FULL_FRAME,
 }
+
 
 
 @dataclass(frozen=True)
