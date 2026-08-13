@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
+from typing import Optional
+
 
 
 DEFAULT_SAMPLE_INTERVAL = 0.30
@@ -23,6 +26,25 @@ QUALITY_CHOICES = {
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".avi"}
 
 
+class InputSourceType(str, Enum):
+    YOUTUBE = "youtube"
+    LOCAL_FILE = "file"
+    LOCAL_FOLDER = "folder"
+
+
+class RoiMode(str, Enum):
+    FIRST_VIDEO_ONLY = "first_only"
+    EVERY_VIDEO = "every"
+    FULL_FRAME = "full_frame"
+
+
+ROI_MODE_CHOICES = {
+    "İlk videoda bir kez seç ve tümüne uygula (Önerilir)": RoiMode.FIRST_VIDEO_ONLY,
+    "Her videoda ayrı ayrı sor": RoiMode.EVERY_VIDEO,
+    "Sunum alanı seçme (Tam ekranı tara)": RoiMode.FULL_FRAME,
+}
+
+
 @dataclass(frozen=True)
 class DetectionSettings:
     sample_interval: float = DEFAULT_SAMPLE_INTERVAL
@@ -41,6 +63,7 @@ class VideoItem:
     title: str
     url: str
     index: int
+    local_path: Optional[Path] = None
 
 
 @dataclass(frozen=True)
@@ -50,3 +73,4 @@ class PreparedVideo:
     project_dir: Path
     complete: bool
     quality_upgrade_required: bool
+

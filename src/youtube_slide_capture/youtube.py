@@ -13,8 +13,9 @@ try:
 except ImportError:
     imageio_ffmpeg = None
 
-from .models import VIDEO_EXTENSIONS, VideoItem
+from .models import InputSourceType, VIDEO_EXTENSIONS, VideoItem
 from .runtime import OperationCancelled, raise_if_cancelled, wait_with_cancel
+
 
 
 
@@ -176,6 +177,80 @@ def resolve_video_items(
     title = info.get("title") or "video"
     webpage_url = info.get("webpage_url") or url
     return [VideoItem(video_id=video_id, title=title, url=webpage_url, index=1)], title, False
+
+
+def resolve_input_source(
+    path_or_url: str,
+    source_type: InputSourceType = InputSourceType.YOUTUBE,
+    log: Optional[Callable[[str], None]] = None,
+) -> tuple[list[VideoItem], str, bool]:
+    """Giriş kaynağını (YouTube URL, Yerel Video veya Yerel Klasör) VideoItem listesine dönüştürür."""
+    _log = log or (lambda msg: None)
+    raw_input = path_or_url.strip().strip('"').strip("'")
+    if not raw_input:
+        raise ValueError("Giriş bağlantısı veya dosya/klasör yolu belirtilmedi.")
+
+    candidate_path = Path(raw_input)
+
+    # Açık seçim veya dosya varlığı kontrolü
+    if source_type == InputSourceType.LOCAL_FILE or (
+        source_type == InputSourceType.YOUTUBE
+        and candidate_path.is_file()
+        and candidate_path.suffix.lower() in VIDEO_EXTENSIONS
+    ):
+        if not candidate_path.exists() or not candidate_path.is_file():
+            raise FileNotFoundError(f"Video dosyası bulunamadı: {candidate_path}")
+        if candidate_path.suffix.lower() not in VIDEO_EXTENSIONS:
+            raise ValueError(
+                f"Desteklenmeyen video formatı: {candidate_path.suffix}. "
+                f"Desteklenenler: {', '.join(sorted(VIDEO_EXTENSIONS))}"
+            )
+        title = candidate_path.stem
+        video_id = f"local_{abs(hash(str(candidate_path.resolve()))) % 100000000:08d}"
+        _log(f"Yerel video seçildi: {candidate_path.name}")
+        item = VideoItem(
+            video_id=video_id,
+            title=title,
+            url=str(candidate_path),
+            index=1,
+            local_path=candidate_path.resolve(),
+        )
+        return [item], title, False
+
+    elif source_type == InputSourceType.LOCAL_FOLDER or (
+        source_type == InputSourceType.YOUTUBE
+        and candidate_path.is_dir()
+    ):
+        if not candidate_path.exists() or not candidate_path.is_dir():
+            raise NotADirectoryError(f"Klasör bulunamadı: {candidate_path}")
+
+        files = list_video_files(candidate_path, recursive=False)
+        files.sort(key=lambda p: p.name.lower())
+        if not files:
+            raise RuntimeError(
+                f"Seçilen klasörde desteklenen video dosyası bulunamadı: {candidate_path}"
+            )
+
+        items = []
+        for i, file_path in enumerate(files, start=1):
+            title = file_path.stem
+            video_id = f"local_{i:03d}_{abs(hash(str(file_path.resolve()))) % 1000000:06d}"
+            items.append(
+                VideoItem(
+                    video_id=video_id,
+                    title=title,
+                    url=str(file_path),
+                    index=i,
+                    local_path=file_path.resolve(),
+                )
+            )
+        collection_title = candidate_path.name or "Yerel Video Koleksiyonu"
+        _log(f"Yerel klasör tarandı: {len(items)} video bulundu.")
+        return items, collection_title, True
+
+    else:
+        return resolve_video_items(raw_input, _log)
+
 
 def video_id_from_filename(path: Path) -> Optional[str]:
     """Dosya adındaki YouTube kimliğini yalnızca kesin biçimlerden çıkarır."""
@@ -508,8 +583,13 @@ def download_video_item(
     """Seçilen kaliteye kadar en iyi videoyu indirir ve yerelde saklar."""
     raise_if_cancelled(stop_event)
 
+    if item.local_path is not None and item.local_path.exists():
+        log(f"Yerel video dosyası doğrudan kullanılıyor: {item.local_path.name}")
+        return item.local_path, item.title, False
+
     video_dir = project_dir / "video"
     video_dir.mkdir(parents=True, exist_ok=True)
+
 
     cached = copy_legacy_video_to_project(
         item=item,

@@ -15,7 +15,7 @@ from .exporters import (
     prepare_existing_outputs,
     write_completion_marker,
 )
-from .models import DetectionSettings, PreparedVideo
+from .models import DetectionSettings, InputSourceType, PreparedVideo, RoiMode
 from .roi import choose_roi_ratio, load_roi, save_roi
 from .runtime import OperationCancelled, raise_if_cancelled, wait_with_cancel
 from .youtube import (
@@ -26,6 +26,7 @@ from .youtube import (
     download_video_item,
     find_existing_project_dir,
     quarantine_mismatched_project,
+    resolve_input_source,
     resolve_video_items,
     safe_filename,
 )
@@ -48,10 +49,16 @@ class ProcessingPipeline:
         self,
         url: str,
         output_root: Path,
-        select_roi: bool,
-        settings: DetectionSettings,
-        stop_event: threading.Event,
+        select_roi: Optional[bool] = None,
+        roi_mode: RoiMode = RoiMode.FIRST_VIDEO_ONLY,
+        source_type: InputSourceType = InputSourceType.YOUTUBE,
+        settings: DetectionSettings = DetectionSettings(),
+        stop_event: Optional[threading.Event] = None,
     ) -> PipelineResult:
+        if select_roi is False:
+            roi_mode = RoiMode.FULL_FRAME
+        stop_event = stop_event or threading.Event()
+
         app_root = (
             Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
             / "YouTubeSlideCapture"
@@ -67,31 +74,39 @@ class ProcessingPipeline:
 
         try:
             raise_if_cancelled(stop_event)
-            items, collection_title, is_playlist = resolve_video_items(url, self.log)
+            items, collection_title, is_collection = resolve_input_source(
+                path_or_url=url,
+                source_type=source_type,
+                log=self.log,
+            )
             raise_if_cancelled(stop_event)
 
             collection_root = (
                 output_root / safe_filename(collection_title)
-                if is_playlist
+                if is_collection
                 else output_root
             )
             collection_root.mkdir(parents=True, exist_ok=True)
 
-            roi_path = (
+            global_roi_path = (
                 collection_root / "_sunum_alani.json"
-                if is_playlist
+                if is_collection
                 else collection_root
                 / f"{safe_filename(items[0].title)} [{items[0].video_id}]"
                 / "_sunum_alani.json"
             )
-            roi_ratio = load_roi(roi_path) if select_roi else None
-            if roi_ratio is not None:
+            cached_global_roi = (
+                load_roi(global_roi_path)
+                if roi_mode == RoiMode.FIRST_VIDEO_ONLY
+                else None
+            )
+            if cached_global_roi is not None:
                 self.log("Daha önce seçilen sunum alanı kullanılacak.")
 
             prepared: list[PreparedVideo] = []
             for sequence, item in enumerate(items, start=1):
                 raise_if_cancelled(stop_event)
-                prefix = f"{sequence:03d} - " if is_playlist else ""
+                prefix = f"{sequence:03d} - " if is_collection else ""
                 desired_project_dir = collection_root / (
                     f"{prefix}{safe_filename(item.title)} [{item.video_id}]"
                 )
@@ -117,16 +132,21 @@ class ProcessingPipeline:
                     item.title,
                     prefix_log,
                 )
-                cached = copy_legacy_video_to_project(
-                    item=item,
-                    project_dir=project_dir,
-                    legacy_cache_dir=legacy_cache_root,
-                    output_root=output_root,
-                    log=prefix_log,
+                cached = (
+                    item.local_path
+                    if item.local_path is not None
+                    else copy_legacy_video_to_project(
+                        item=item,
+                        project_dir=project_dir,
+                        legacy_cache_dir=legacy_cache_root,
+                        output_root=output_root,
+                        log=prefix_log,
+                    )
                 )
                 quality_upgrade_required = bool(
                     complete
                     and cached is not None
+                    and item.local_path is None
                     and cached_video_needs_quality_upgrade(
                         project_dir,
                         item,
@@ -213,13 +233,24 @@ class ProcessingPipeline:
                     if quality_upgraded:
                         clear_derived_outputs_for_quality_upgrade(project_dir)
 
-                    if select_roi and roi_ratio is None:
-                        roi_ratio = choose_roi_ratio(video_path, self.log, stop_event)
-                        save_roi(roi_path, roi_ratio)
-                        self.log(
-                            "Sunum alanı kaydedildi; listedeki diğer videolarda "
-                            "tekrar sorulmayacak."
-                        )
+                    current_roi: Optional[tuple[float, float, float, float]] = None
+                    if roi_mode == RoiMode.FIRST_VIDEO_ONLY:
+                        if cached_global_roi is None:
+                            cached_global_roi = choose_roi_ratio(video_path, self.log, stop_event)
+                            save_roi(global_roi_path, cached_global_roi)
+                            self.log(
+                                "Sunum alanı kaydedildi; listedeki diğer videolarda "
+                                "tekrar sorulmayacak."
+                            )
+                        current_roi = cached_global_roi
+                    elif roi_mode == RoiMode.EVERY_VIDEO:
+                        item_roi_path = project_dir / "_sunum_alani.json"
+                        current_roi = load_roi(item_roi_path)
+                        if current_roi is None:
+                            current_roi = choose_roi_ratio(video_path, self.log, stop_event)
+                            save_roi(item_roi_path, current_roi)
+                    else:  # FULL_FRAME
+                        current_roi = None
 
                     scan_log = lambda message, s=work.sequence: self.log(
                         f"[Tarama {s}/{len(prepared)}] {message}"
@@ -227,11 +258,12 @@ class ProcessingPipeline:
                     slides = extract_slides(
                         video_path=video_path,
                         output_dir=project_dir / "png",
-                        roi_ratio=roi_ratio,
+                        roi_ratio=current_roi,
                         settings=settings,
                         log=scan_log,
                         stop_event=stop_event,
                     )
+
                     raise_if_cancelled(stop_event)
 
                     output_title = safe_filename(actual_title or item.title)

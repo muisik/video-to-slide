@@ -19,7 +19,10 @@ from .models import (
     DEFAULT_STABLE_SECONDS,
     DEFAULT_STABLE_THRESHOLD,
     DetectionSettings,
+    InputSourceType,
     QUALITY_CHOICES,
+    ROI_MODE_CHOICES,
+    RoiMode,
 )
 from .pipeline import ProcessingPipeline
 
@@ -27,14 +30,17 @@ from .pipeline import ProcessingPipeline
 class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title(f"YouTube Slayt Yakalayıcı v{__version__}")
-        self.root.geometry("820x790")
-        self.root.minsize(740, 680)
+        self.root.title(f"YouTube & Yerel Video Slayt Yakalayıcı v{__version__}")
+        self.root.geometry("860x780")
+        self.root.minsize(760, 680)
 
         self.log_queue: queue.Queue[str] = queue.Queue()
-        self.url = tk.StringVar()
+        self.source_type = tk.StringVar(value=InputSourceType.YOUTUBE.value)
+        self.input_path = tk.StringVar()
         self.output_dir = tk.StringVar(value=str(Path.home() / "Desktop"))
-        self.select_roi = tk.BooleanVar(value=True)
+        self.roi_mode_label = tk.StringVar(
+            value="İlk videoda bir kez seç ve tümüne uygula (Önerilir)"
+        )
         self.video_quality = tk.StringVar(value=DEFAULT_QUALITY_LABEL)
         self.stop_event = threading.Event()
         self.worker_thread: Optional[threading.Thread] = None
@@ -49,94 +55,240 @@ class App:
         self._build()
         self._poll_log()
 
-    def _build(self) -> None:
-        outer = ttk.Frame(self.root, padding=18)
-        outer.pack(fill="both", expand=True)
-        outer.columnconfigure(1, weight=1)
-        outer.rowconfigure(10, weight=1)
+    def _build() -> None:
+        notebook = ttk.Notebook(self.root)
+        notebook.pack(fill="both", expand=True, padx=12, pady=12)
 
-        ttk.Label(outer, text="YouTube Slayt Yakalayıcı", font=("", 16, "bold")).grid(
-            row=0, column=0, columnspan=3, sticky="w", pady=(0, 14)
-        )
-        ttk.Label(outer, text="Video / oynatma listesi linki").grid(row=1, column=0, sticky="w")
-        ttk.Entry(outer, textvariable=self.url).grid(
-            row=1, column=1, columnspan=2, sticky="ew", pady=5
-        )
-        ttk.Label(outer, text="Çıktı klasörü").grid(row=2, column=0, sticky="w")
-        ttk.Entry(outer, textvariable=self.output_dir).grid(row=2, column=1, sticky="ew", pady=5)
-        ttk.Button(outer, text="Seç", command=self._choose_output).grid(row=2, column=2, padx=(8, 0))
-        ttk.Checkbutton(
-            outer,
-            text="Sunum alanını ilk videoda bir kez seç (önerilir)",
-            variable=self.select_roi,
-        ).grid(row=3, column=0, columnspan=3, sticky="w", pady=(8, 6))
+        tab_main = ttk.Frame(notebook, padding=14)
+        tab_settings = ttk.Frame(notebook, padding=14)
 
-        ttk.Label(outer, text="Video kalitesi").grid(row=4, column=0, sticky="w", pady=5)
+        notebook.add(tab_main, text="🎬  İşlem Merkezi")
+        notebook.add(tab_settings, text="⚙️  Gelişmiş Algılama Ayarları")
+
+        self._build_main_tab(tab_main)
+        self._build_settings_tab(tab_settings)
+
+    def _build_main_tab(self, parent: ttk.Frame) -> None:
+        parent.columnconfigure(1, weight=1)
+        parent.rowconfigure(8, weight=1)
+
+        # Başlık
+        ttk.Label(
+            parent,
+            text="Video Slayt Yakalayıcı (PNG, PDF & PowerPoint)",
+            font=("", 15, "bold"),
+        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 10))
+
+        # Giriş Kaynağı Seçimi
+        source_frame = ttk.LabelFrame(parent, text="Giriş Kaynağı Türü", padding=8)
+        source_frame.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(0, 8))
+
+        sources = [
+            ("🌐 YouTube (URL / Playlist)", InputSourceType.YOUTUBE.value),
+            ("🎬 Yerel Tek Video Dosyası", InputSourceType.LOCAL_FILE.value),
+            ("📁 Yerel Video Klasörü (Toplu)", InputSourceType.LOCAL_FOLDER.value),
+        ]
+        for col, (text, value) in enumerate(sources):
+            ttk.Radiobutton(
+                source_frame,
+                text=text,
+                value=value,
+                variable=self.source_type,
+                command=self._on_source_type_change,
+            ).grid(row=0, column=col, padx=12, pady=3, sticky="w")
+
+        # Giriş Yolu / URL
+        self.input_label = ttk.Label(parent, text="YouTube bağlantısı:")
+        self.input_label.grid(row=2, column=0, sticky="w", pady=4)
+        ttk.Entry(parent, textvariable=self.input_path).grid(
+            row=2, column=1, sticky="ew", padx=(6, 6), pady=4
+        )
+        self.browse_button = ttk.Button(
+            parent, text="Gözat...", command=self._browse_input, width=10
+        )
+        self.browse_button.grid(row=2, column=2, sticky="ew", pady=4)
+
+        # Çıktı Klasörü
+        ttk.Label(parent, text="Çıktı klasörü:").grid(row=3, column=0, sticky="w", pady=4)
+        ttk.Entry(parent, textvariable=self.output_dir).grid(
+            row=3, column=1, sticky="ew", padx=(6, 6), pady=4
+        )
+        ttk.Button(parent, text="Klasör Seç", command=self._choose_output, width=10).grid(
+            row=3, column=2, sticky="ew", pady=4
+        )
+
+        # Temel Seçenekler Grubu (ROI ve Kalite)
+        options_frame = ttk.Frame(parent)
+        options_frame.grid(row=4, column=0, columnspan=3, sticky="ew", pady=8)
+        options_frame.columnconfigure(1, weight=1)
+        options_frame.columnconfigure(3, weight=1)
+
+        ttk.Label(options_frame, text="Sunum alanı (ROI):").grid(
+            row=0, column=0, sticky="w", padx=(0, 6), pady=3
+        )
         ttk.Combobox(
-            outer,
+            options_frame,
+            textvariable=self.roi_mode_label,
+            values=list(ROI_MODE_CHOICES.keys()),
+            state="readonly",
+        ).grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=3)
+
+        self.quality_label = ttk.Label(options_frame, text="YouTube kalitesi:")
+        self.quality_label.grid(row=0, column=2, sticky="w", padx=(0, 6), pady=3)
+        self.quality_combo = ttk.Combobox(
+            options_frame,
             textvariable=self.video_quality,
             values=list(QUALITY_CHOICES.keys()),
             state="readonly",
-        ).grid(row=4, column=1, columnspan=2, sticky="ew", pady=5)
-
-        settings_box = ttk.LabelFrame(
-            outer,
-            text="Algılama ayarları — önerilen değerler hazır gelir",
-            padding=12,
+            width=22,
         )
-        settings_box.grid(row=5, column=0, columnspan=3, sticky="ew", pady=(4, 10))
-        settings_box.columnconfigure(1, weight=1)
-        settings_box.columnconfigure(3, weight=1)
+        self.quality_combo.grid(row=0, column=3, sticky="ew", pady=3)
 
-        fields = [
-            ("Örnekleme aralığı (sn)", self.sample_interval, 0, 0),
-            ("Genel yeni slayt farkı (%)", self.new_slide_threshold, 0, 2),
-            ("Yerel değişim farkı (%)", self.local_change_threshold, 1, 0),
-            ("Sabit kare farkı (%)", self.stable_threshold, 1, 2),
-            ("Sabit kalma süresi (sn)", self.stable_seconds, 2, 0),
-            ("Birebir tekrar farkı (%)", self.duplicate_threshold, 2, 2),
-        ]
-        for label, variable, row, column in fields:
-            ttk.Label(settings_box, text=label).grid(
-                row=row, column=column, sticky="w", padx=(0, 8), pady=5
-            )
-            ttk.Entry(settings_box, textvariable=variable, width=12).grid(
-                row=row, column=column + 1, sticky="ew", pady=5
-            )
-
-        ttk.Label(
-            outer,
-            text=(
-                "İlk sabit ve notsuz kare kaydedilir. Karşılaştırmada parlak tahta "
-                "kalemi renkleri temizlenir; kaydedilen PNG orijinaldir. Sonraki "
-                "videolar tarama sürerken arka planda tek tek indirilir."
-            ),
-            wraplength=770,
-        ).grid(row=6, column=0, columnspan=3, sticky="w", pady=(2, 12))
+        # Aksiyon Butonları
+        btn_frame = ttk.Frame(parent)
+        btn_frame.grid(row=5, column=0, columnspan=3, sticky="ew", pady=6)
+        btn_frame.columnconfigure(0, weight=3)
+        btn_frame.columnconfigure(1, weight=1)
 
         self.start_button = ttk.Button(
-            outer,
-            text="İndir ve PNG + PDF + PowerPoint Oluştur",
+            btn_frame,
+            text="▶️  Slaytları Yakala (PNG + PDF + PowerPoint)",
             command=self._start,
         )
-        self.start_button.grid(row=7, column=0, columnspan=3, sticky="ew", pady=5)
+        self.start_button.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=3)
+
         self.stop_button = ttk.Button(
-            outer,
-            text="Durdur",
+            btn_frame,
+            text="⏹️ Durdur",
             command=self._stop,
             state="disabled",
         )
-        self.stop_button.grid(row=8, column=0, columnspan=3, sticky="ew", pady=5)
-        ttk.Label(outer, text="İşlem kaydı").grid(
-            row=9, column=0, columnspan=3, sticky="w", pady=(12, 4)
+        self.stop_button.grid(row=0, column=1, sticky="ew", ipady=3)
+
+        # Log Başlığı & Bilgi
+        ttk.Label(parent, text="İşlem Günlüğü ve Durum:", font=("", 10, "bold")).grid(
+            row=7, column=0, columnspan=3, sticky="w", pady=(10, 4)
         )
-        self.log_box = tk.Text(outer, height=14, wrap="word", state="disabled")
-        self.log_box.grid(row=10, column=0, columnspan=3, sticky="nsew")
+
+        # Log Alanı
+        log_frame = ttk.Frame(parent)
+        log_frame.grid(row=8, column=0, columnspan=3, sticky="nsew")
+        log_frame.rowconfigure(0, weight=1)
+        log_frame.columnconfigure(0, weight=1)
+
+        self.log_box = tk.Text(log_frame, height=12, wrap="word", state="disabled")
+        self.log_box.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(log_frame, orient="vertical", command=self.log_box.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self.log_box.configure(yscrollcommand=scrollbar.set)
+
+    def _build_settings_tab(self, parent: ttk.Frame) -> None:
+        parent.columnconfigure(1, weight=1)
+        parent.columnconfigure(3, weight=1)
+
+        ttk.Label(
+            parent,
+            text="Algılama ve Karşılaştırma Hassasiyeti",
+            font=("", 13, "bold"),
+        ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 12))
+
+        fields = [
+            ("Örnekleme aralığı (sn):", self.sample_interval, 1, 0, "Videonun kaç saniyede bir taranacağını belirler (Örn: 0.30)"),
+            ("Genel slayt değişim eşiği (%):", self.new_slide_threshold, 1, 2, "Tüm karedeki piksel farkı bu oranı aşarsa yeni slayt sayılır"),
+            ("Yerel grid değişim eşiği (%):", self.local_change_threshold, 2, 0, "Küçük soru/cevap değişimlerini yakalamak için 4x4 ızgara eşiği"),
+            ("Sabit kare fark toleransı (%):", self.stable_threshold, 2, 2, "Hareketsiz kareleri tespit etmek için kabul edilen piksel farkı"),
+            ("Gerekli sabit kalma süresi (sn):", self.stable_seconds, 3, 0, "Slaytın net ve sabit sayılması için geçmesi gereken süre"),
+            ("Birebir kopya eleme eşiği (%):", self.duplicate_threshold, 3, 2, "Aynı slaytın tekrar kaydedilmesini önleyen yakınlık eşiği"),
+        ]
+
+        for label_text, var, row, col, _hint in fields:
+            ttk.Label(parent, text=label_text).grid(
+                row=row, column=col, sticky="w", padx=(0, 8), pady=8
+            )
+            ttk.Entry(parent, textvariable=var, width=14).grid(
+                row=row, column=col + 1, sticky="ew", padx=(0, 16), pady=8
+            )
+
+        # Bilgilendirme Kutusu
+        info_box = ttk.LabelFrame(parent, text="💡 Algılama Mantığı ve Kurallar", padding=12)
+        info_box.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(18, 12))
+
+        info_text = (
+            "• İlk Temiz Kare İlkesi: Eğitmenin yazı yazmaya başlamadan önceki ilk temiz ve sabit "
+            "hali yakalanır.\n"
+            "• Tahta Kalemi Maskeleme: Karşılaştırmada parlak renkli kalem darbeleri filtrelenir; "
+            "kaydedilen PNG orijinal ve tam kalitededir.\n"
+            "• Soru Şablonu Koruma: Benzer tasarımlı farklı sorular ORB benzerliğiyle ezilmez; "
+            "piksel tabanlı güvenli fark kullanılır."
+        )
+        ttk.Label(info_box, text=info_text, justify="left", wraplength=760).pack(fill="x")
+
+        # Sıfırlama Butonu
+        ttk.Button(
+            parent,
+            text="🔄 Varsayılan Algılama Değerlerine Sıfırla",
+            command=self._reset_settings,
+        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=10)
+
+    def _on_source_type_change(self) -> None:
+        st = self.source_type.get()
+        if st == InputSourceType.YOUTUBE.value:
+            self.input_label.configure(text="YouTube bağlantısı:")
+            self.quality_combo.configure(state="readonly")
+        elif st == InputSourceType.LOCAL_FILE.value:
+            self.input_label.configure(text="Yerel video dosyası:")
+            self.quality_combo.configure(state="disabled")
+        else:
+            self.input_label.configure(text="Yerel video klasörü:")
+            self.quality_combo.configure(state="disabled")
+
+    def _browse_input(self) -> None:
+        st = self.source_type.get()
+        if st == InputSourceType.LOCAL_FILE.value:
+            chosen = filedialog.askopenfilename(
+                title="Video Dosyası Seçin",
+                filetypes=[
+                    ("Video Dosyaları", "*.mp4;*.mkv;*.mov;*.webm;*.avi;*.m4v"),
+                    ("Tüm Dosyalar", "*.*"),
+                ],
+            )
+            if chosen:
+                self.input_path.set(chosen)
+        elif st == InputSourceType.LOCAL_FOLDER.value:
+            chosen = filedialog.askdirectory(title="Video Klasörü Seçin")
+            if chosen:
+                self.input_path.set(chosen)
+        else:
+            # YouTube modunda panodan yapıştırma kolaylığı
+            try:
+                clipboard_text = self.root.clipboard_get().strip()
+                if "youtube.com" in clipboard_text or "youtu.be" in clipboard_text:
+                    self.input_path.set(clipboard_text)
+                    self._log(f"Panodaki YouTube bağlantısı yapıştırıldı: {clipboard_text}")
+                else:
+                    messagebox.showinfo(
+                        "YouTube Modu",
+                        "YouTube video veya oynatma listesi (playlist) linkini metin kutusuna yapıştırın.",
+                    )
+            except Exception:
+                messagebox.showinfo(
+                    "YouTube Modu",
+                    "YouTube video veya oynatma listesi (playlist) linkini metin kutusuna yapıştırın.",
+                )
 
     def _choose_output(self) -> None:
         chosen = filedialog.askdirectory(initialdir=self.output_dir.get())
         if chosen:
             self.output_dir.set(chosen)
+
+    def _reset_settings(self) -> None:
+        self.sample_interval.set(str(DEFAULT_SAMPLE_INTERVAL))
+        self.new_slide_threshold.set(str(DEFAULT_NEW_SLIDE_THRESHOLD))
+        self.local_change_threshold.set(str(DEFAULT_LOCAL_CHANGE_THRESHOLD))
+        self.stable_threshold.set(str(DEFAULT_STABLE_THRESHOLD))
+        self.stable_seconds.set(str(DEFAULT_STABLE_SECONDS))
+        self.duplicate_threshold.set(str(DEFAULT_DUPLICATE_THRESHOLD))
+        messagebox.showinfo("Bilgi", "Algılama ayarları önerilen varsayılan değerlere sıfırlandı.")
 
     def _log(self, message: str) -> None:
         self.log_queue.put(message)
@@ -192,14 +344,16 @@ class App:
         self.stop_event.set()
         self.stop_button.configure(state="disabled")
         self._log(
-            "Durdurma istendi. Mevcut indirme/tarama güvenli noktada kesilecek; "
-            "tamamlanmış işler ve indirilmiş kaynaklar korunacak."
+            "Durdurma istendi. Mevcut işlem güvenli noktada kesilecek; "
+            "tamamlanmış çıktılar korunacak."
         )
 
     def _start(self) -> None:
-        url = self.url.get().strip()
-        if not url:
-            messagebox.showerror("Eksik bilgi", "YouTube bağlantısını girin.")
+        input_val = self.input_path.get().strip()
+        if not input_val:
+            messagebox.showerror(
+                "Eksik bilgi", "Lütfen bir YouTube bağlantısı veya yerel video/klasör yolu girin."
+            )
             return
         try:
             settings = self._read_settings()
@@ -214,6 +368,12 @@ class App:
             messagebox.showerror("Klasör hatası", str(exc))
             return
 
+        roi_mode = ROI_MODE_CHOICES.get(
+            self.roi_mode_label.get(),
+            RoiMode.FIRST_VIDEO_ONLY,
+        )
+        source_type = InputSourceType(self.source_type.get())
+
         self.stop_event.clear()
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
@@ -221,23 +381,25 @@ class App:
         self._log("İşlem başlatıldı.")
         self.worker_thread = threading.Thread(
             target=self._worker,
-            args=(url, output_root, self.select_roi.get(), settings),
+            args=(input_val, output_root, roi_mode, source_type, settings),
             daemon=True,
         )
         self.worker_thread.start()
 
     def _worker(
         self,
-        url: str,
+        input_source: str,
         output_root: Path,
-        select_roi: bool,
+        roi_mode: RoiMode,
+        source_type: InputSourceType,
         settings: DetectionSettings,
     ) -> None:
         try:
             result = ProcessingPipeline(self._log).run(
-                url=url,
+                url=input_source,
                 output_root=output_root,
-                select_roi=select_roi,
+                roi_mode=roi_mode,
+                source_type=source_type,
                 settings=settings,
                 stop_event=self.stop_event,
             )
@@ -257,7 +419,7 @@ class App:
         except Exception as exc:
             self._log(f"HATA: {exc}")
             try:
-                (output_root / "youtube_slayt_hata_logu.txt").write_text(
+                (output_root / "slayt_hata_logu.txt").write_text(
                     traceback.format_exc(),
                     encoding="utf-8",
                 )
