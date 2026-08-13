@@ -267,18 +267,36 @@ class ProcessingPipeline:
                     raise_if_cancelled(stop_event)
 
                     output_title = safe_filename(actual_title or item.title)
-                    pdf_path = project_dir / f"{output_title}.pdf"
-                    pptx_path = project_dir / f"{output_title}.pptx"
-                    images_to_pdf(slides, pdf_path)
-                    raise_if_cancelled(stop_event)
-                    images_to_pptx(slides, pptx_path)
-                    raise_if_cancelled(stop_event)
+                    created_outputs: list[str] = []
+
+                    if settings.export_pdf:
+                        pdf_path = project_dir / f"{output_title}.pdf"
+                        images_to_pdf(slides, pdf_path)
+                        created_outputs.append(f"PDF: {pdf_path.name}")
+                        raise_if_cancelled(stop_event)
+
+                    if settings.export_pptx:
+                        pptx_path = project_dir / f"{output_title}.pptx"
+                        images_to_pptx(slides, pptx_path)
+                        created_outputs.append(f"PowerPoint: {pptx_path.name}")
+                        raise_if_cancelled(stop_event)
+
+                    if settings.export_png:
+                        created_outputs.append(f"PNG klasörü: {len(slides)} görsel")
+                    else:
+                        # PNG istenmemişse geçici görsel klasörünü temizle
+                        png_dir = project_dir / "png"
+                        if png_dir.exists() and (settings.export_pdf or settings.export_pptx):
+                            import shutil
+                            shutil.rmtree(png_dir, ignore_errors=True)
+
                     write_completion_marker(project_dir, item, len(slides))
 
                     self.log(f"Tamamlandı: {len(slides)} slayt.")
-                    self.log(f"PDF: {pdf_path.name}")
-                    self.log(f"PowerPoint: {pptx_path.name}")
+                    for out_info in created_outputs:
+                        self.log(f"  • {out_info}")
                     processed += 1
+
                 except OperationCancelled:
                     raise
                 except Exception as item_exc:

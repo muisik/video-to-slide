@@ -30,9 +30,9 @@ from .pipeline import ProcessingPipeline
 class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title(f"YouTube & Yerel Video Slayt Yakalayıcı v{__version__}")
-        self.root.geometry("860x780")
-        self.root.minsize(760, 680)
+        self.root.title(f"Video to Slide — Slayt Yakalayıcı v{__version__}")
+        self.root.geometry("880x820")
+        self.root.minsize(780, 700)
 
         self.log_queue: queue.Queue[str] = queue.Queue()
         self.source_type = tk.StringVar(value=InputSourceType.YOUTUBE.value)
@@ -42,6 +42,12 @@ class App:
             value="İlk videoda bir kez seç ve tümüne uygula (Önerilir)"
         )
         self.video_quality = tk.StringVar(value=DEFAULT_QUALITY_LABEL)
+
+        # Çıktı Formatı Bayrakları
+        self.export_png = tk.BooleanVar(value=True)
+        self.export_pdf = tk.BooleanVar(value=True)
+        self.export_pptx = tk.BooleanVar(value=True)
+
         self.stop_event = threading.Event()
         self.worker_thread: Optional[threading.Thread] = None
 
@@ -57,7 +63,6 @@ class App:
 
     def _build(self) -> None:
         notebook = ttk.Notebook(self.root)
-
         notebook.pack(fill="both", expand=True, padx=12, pady=12)
 
         tab_main = ttk.Frame(notebook, padding=14)
@@ -71,12 +76,12 @@ class App:
 
     def _build_main_tab(self, parent: ttk.Frame) -> None:
         parent.columnconfigure(1, weight=1)
-        parent.rowconfigure(8, weight=1)
+        parent.rowconfigure(9, weight=1)
 
         # Başlık
         ttk.Label(
             parent,
-            text="Video Slayt Yakalayıcı (PNG, PDF & PowerPoint)",
+            text="Video to Slide — Otomatik Slayt ve Not Çıkarıcı",
             font=("", 15, "bold"),
         ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 10))
 
@@ -118,9 +123,25 @@ class App:
             row=3, column=2, sticky="ew", pady=4
         )
 
+        # Çıktı Formatları (PNG, PDF, PPTX)
+        formats_box = ttk.LabelFrame(parent, text="Üretilecek Çıktı Formatları", padding=8)
+        formats_box.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(4, 6))
+
+        ttk.Checkbutton(
+            formats_box, text="🖼️  PNG Görselleri (png/)", variable=self.export_png
+        ).grid(row=0, column=0, padx=(10, 20), pady=2, sticky="w")
+
+        ttk.Checkbutton(
+            formats_box, text="📄  PDF Belgesi (.pdf)", variable=self.export_pdf
+        ).grid(row=0, column=1, padx=(0, 20), pady=2, sticky="w")
+
+        ttk.Checkbutton(
+            formats_box, text="📊  PowerPoint (.pptx)", variable=self.export_pptx
+        ).grid(row=0, column=2, padx=(0, 10), pady=2, sticky="w")
+
         # Temel Seçenekler Grubu (ROI ve Kalite)
         options_frame = ttk.Frame(parent)
-        options_frame.grid(row=4, column=0, columnspan=3, sticky="ew", pady=8)
+        options_frame.grid(row=5, column=0, columnspan=3, sticky="ew", pady=6)
         options_frame.columnconfigure(1, weight=1)
         options_frame.columnconfigure(3, weight=1)
 
@@ -147,16 +168,16 @@ class App:
 
         # Aksiyon Butonları
         btn_frame = ttk.Frame(parent)
-        btn_frame.grid(row=5, column=0, columnspan=3, sticky="ew", pady=6)
+        btn_frame.grid(row=6, column=0, columnspan=3, sticky="ew", pady=6)
         btn_frame.columnconfigure(0, weight=3)
         btn_frame.columnconfigure(1, weight=1)
 
         self.start_button = ttk.Button(
             btn_frame,
-            text="▶️  Slaytları Yakala (PNG + PDF + PowerPoint)",
+            text="▶️  Slaytları Yakala ve Çıktıları Oluştur",
             command=self._start,
         )
-        self.start_button.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=3)
+        self.start_button.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=4)
 
         self.stop_button = ttk.Button(
             btn_frame,
@@ -164,20 +185,20 @@ class App:
             command=self._stop,
             state="disabled",
         )
-        self.stop_button.grid(row=0, column=1, sticky="ew", ipady=3)
+        self.stop_button.grid(row=0, column=1, sticky="ew", ipady=4)
 
         # Log Başlığı & Bilgi
         ttk.Label(parent, text="İşlem Günlüğü ve Durum:", font=("", 10, "bold")).grid(
-            row=7, column=0, columnspan=3, sticky="w", pady=(10, 4)
+            row=8, column=0, columnspan=3, sticky="w", pady=(8, 4)
         )
 
         # Log Alanı
         log_frame = ttk.Frame(parent)
-        log_frame.grid(row=8, column=0, columnspan=3, sticky="nsew")
+        log_frame.grid(row=9, column=0, columnspan=3, sticky="nsew")
         log_frame.rowconfigure(0, weight=1)
         log_frame.columnconfigure(0, weight=1)
 
-        self.log_box = tk.Text(log_frame, height=12, wrap="word", state="disabled")
+        self.log_box = tk.Text(log_frame, height=11, wrap="word", state="disabled")
         self.log_box.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(log_frame, orient="vertical", command=self.log_box.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
@@ -322,6 +343,9 @@ class App:
             stable_seconds=self._number(self.stable_seconds.get(), "Sabit kalma süresi"),
             duplicate_threshold=self._number(self.duplicate_threshold.get(), "Tekrar farkı"),
             max_video_height=QUALITY_CHOICES.get(self.video_quality.get(), 1080),
+            export_png=self.export_png.get(),
+            export_pdf=self.export_pdf.get(),
+            export_pptx=self.export_pptx.get(),
         )
         if not 0.10 <= settings.sample_interval <= 2.0:
             raise ValueError("Örnekleme aralığı 0,10–2 saniye arasında olmalı.")
@@ -356,6 +380,13 @@ class App:
                 "Eksik bilgi", "Lütfen bir YouTube bağlantısı veya yerel video/klasör yolu girin."
             )
             return
+
+        if not (self.export_png.get() or self.export_pdf.get() or self.export_pptx.get()):
+            messagebox.showerror(
+                "Format seçimi", "Lütfen en az bir çıktı formatı (PNG, PDF veya PowerPoint) seçin."
+            )
+            return
+
         try:
             settings = self._read_settings()
         except ValueError as exc:

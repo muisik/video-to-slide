@@ -30,12 +30,31 @@ def choose_roi_ratio(
         if not ok:
             raise RuntimeError("Sunum alanı seçimi için video karesi okunamadı.")
 
-        log("Açılan pencerede yalnızca sunum alanını seçip Enter'a basın.")
+        orig_h, orig_w = frame.shape[:2]
+
+        # Ekrana rahat sığması için maksimum 1080x620 önizleme boyutu
+        max_preview_w, max_preview_h = 1080, 620
+        scale = min(max_preview_w / orig_w, max_preview_h / orig_h, 1.0)
+        preview_w = int(orig_w * scale)
+        preview_h = int(orig_h * scale)
+
+        if scale < 1.0:
+            preview_frame = cv2.resize(
+                frame, (preview_w, preview_h), interpolation=cv2.INTER_AREA
+            )
+        else:
+            preview_frame = frame
+
+        window_title = "Sunum Alanini Sec - ENTER veya SPACE: Onay, ESC: Iptal"
+        cv2.namedWindow(window_title, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+        cv2.resizeWindow(window_title, preview_w, preview_h)
+
+        log("Açılan pencerede yalnızca sunum alanını fareyle seçip Enter'a basın.")
         x, y, width, height = map(
             int,
             cv2.selectROI(
-                "Yalnizca sunum alanini sec - ENTER: Onay",
-                frame,
+                window_title,
+                preview_frame,
                 showCrosshair=True,
                 fromCenter=False,
             ),
@@ -45,16 +64,16 @@ def choose_roi_ratio(
         if width <= 0 or height <= 0:
             raise RuntimeError("Sunum alanı seçilmedi.")
 
-        frame_h, frame_w = frame.shape[:2]
         return (
-            x / frame_w,
-            y / frame_h,
-            width / frame_w,
-            height / frame_h,
+            max(0.0, min(1.0, x / preview_w)),
+            max(0.0, min(1.0, y / preview_h)),
+            max(0.0, min(1.0, width / preview_w)),
+            max(0.0, min(1.0, height / preview_h)),
         )
     finally:
         cap.release()
         cv2.destroyAllWindows()
+
 
 def load_roi(path: Path) -> Optional[tuple[float, float, float, float]]:
     if not path.exists():

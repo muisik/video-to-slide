@@ -55,6 +55,10 @@ class DetectionSettings:
     duplicate_threshold: float = DEFAULT_DUPLICATE_THRESHOLD
     pixel_threshold: int = DEFAULT_PIXEL_THRESHOLD
     max_video_height: int = 1080
+    export_png: bool = True
+    export_pdf: bool = True
+    export_pptx: bool = True
+
 
 
 @dataclass(frozen=True)
