@@ -32,8 +32,8 @@ class App:
         self.root = root
         self.lang = "tr"
         self.root.title(t("app_title", self.lang, version=__version__))
-        self.root.geometry("780x640")
-        self.root.minsize(680, 520)
+        self.root.geometry("820x660")
+        self.root.minsize(700, 540)
 
         self.log_queue: queue.Queue[str] = queue.Queue()
         self.source_type = tk.StringVar(value=InputSourceType.YOUTUBE.value)
@@ -62,39 +62,57 @@ class App:
         self._poll_log()
 
     def _build(self) -> None:
-        # Üst Başlık ve Dil Seçimi Çubuğu
-        top_bar = ttk.Frame(self.root, padding=(12, 8, 12, 2))
+        # Üst Başlık ve Dil Bayrak Butonları
+        top_bar = ttk.Frame(self.root, padding=(14, 10, 14, 4))
         top_bar.pack(fill="x")
 
         self.lbl_header = ttk.Label(
             top_bar,
             text=t("header_title", self.lang),
-            font=("Segoe UI", 14, "bold"),
+            font=("Segoe UI", 13, "bold"),
         )
         self.lbl_header.pack(side="left")
 
         lang_frame = ttk.Frame(top_bar)
         lang_frame.pack(side="right")
 
-        self.lbl_lang = ttk.Label(lang_frame, text=t("lang_switch", self.lang))
-        self.lbl_lang.pack(side="left", padx=(0, 4))
-
-        self.lang_combo = ttk.Combobox(
+        self.btn_lang_tr = tk.Button(
             lang_frame,
-            values=["Türkçe 🇹🇷", "English 🇬🇧"],
-            state="readonly",
-            width=12,
+            text="🇹🇷",
+            font=("Segoe UI Emoji", 14),
+            relief="flat",
+            bd=0,
+            padx=4,
+            pady=0,
+            cursor="hand2",
+            activebackground="#e2e8f0",
+            bg="#e2e8f0" if self.lang == "tr" else self.root.cget("bg"),
+            command=lambda: self._set_language("tr"),
         )
-        self.lang_combo.set("Türkçe 🇹🇷" if self.lang == "tr" else "English 🇬🇧")
-        self.lang_combo.bind("<<ComboboxSelected>>", self._on_language_change)
-        self.lang_combo.pack(side="left")
+        self.btn_lang_tr.pack(side="left", padx=4)
+
+        self.btn_lang_en = tk.Button(
+            lang_frame,
+            text="🇺🇸",
+            font=("Segoe UI Emoji", 14),
+            relief="flat",
+            bd=0,
+            padx=4,
+            pady=0,
+            cursor="hand2",
+            activebackground="#e2e8f0",
+            bg="#e2e8f0" if self.lang == "en" else self.root.cget("bg"),
+            command=lambda: self._set_language("en"),
+        )
+        self.btn_lang_en.pack(side="left", padx=4)
+
 
         # Sekmeli Yapı
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill="both", expand=True, padx=12, pady=(4, 10))
 
-        self.tab_main = ttk.Frame(self.notebook, padding=10)
-        self.tab_settings = ttk.Frame(self.notebook, padding=10)
+        self.tab_main = ttk.Frame(self.notebook, padding=12)
+        self.tab_settings = ttk.Frame(self.notebook, padding=12)
 
         self.notebook.add(self.tab_main, text=t("tab_main", self.lang))
         self.notebook.add(self.tab_settings, text=t("tab_settings", self.lang))
@@ -108,7 +126,7 @@ class App:
 
         # Giriş Kaynağı Seçimi
         self.source_frame = ttk.LabelFrame(
-            parent, text=t("source_group", self.lang), padding=(8, 4)
+            parent, text=t("source_group", self.lang), padding=(10, 6)
         )
         self.source_frame.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 6))
 
@@ -119,7 +137,7 @@ class App:
             variable=self.source_type,
             command=self._on_source_type_change,
         )
-        self.rb_youtube.grid(row=0, column=0, padx=(8, 16), pady=2, sticky="w")
+        self.rb_youtube.grid(row=0, column=0, padx=(4, 16), pady=2, sticky="w")
 
         self.rb_file = ttk.Radiobutton(
             self.source_frame,
@@ -137,7 +155,7 @@ class App:
             variable=self.source_type,
             command=self._on_source_type_change,
         )
-        self.rb_folder.grid(row=0, column=2, padx=(0, 8), pady=2, sticky="w")
+        self.rb_folder.grid(row=0, column=2, padx=(0, 4), pady=2, sticky="w")
 
         # Giriş Yolu / URL
         self.input_label = ttk.Label(parent, text=t("label_youtube", self.lang))
@@ -163,14 +181,14 @@ class App:
 
         # Çıktı Formatları
         self.formats_box = ttk.LabelFrame(
-            parent, text=t("formats_group", self.lang), padding=(8, 4)
+            parent, text=t("formats_group", self.lang), padding=(10, 6)
         )
         self.formats_box.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(4, 6))
 
         self.cb_png = ttk.Checkbutton(
             self.formats_box, text=t("format_png", self.lang), variable=self.export_png
         )
-        self.cb_png.grid(row=0, column=0, padx=(8, 20), pady=2, sticky="w")
+        self.cb_png.grid(row=0, column=0, padx=(4, 20), pady=2, sticky="w")
 
         self.cb_pdf = ttk.Checkbutton(
             self.formats_box, text=t("format_pdf", self.lang), variable=self.export_pdf
@@ -180,7 +198,7 @@ class App:
         self.cb_pptx = ttk.Checkbutton(
             self.formats_box, text=t("format_pptx", self.lang), variable=self.export_pptx
         )
-        self.cb_pptx.grid(row=0, column=2, padx=(0, 8), pady=2, sticky="w")
+        self.cb_pptx.grid(row=0, column=2, padx=(0, 4), pady=2, sticky="w")
 
         # Seçenekler (Sunum Alanı ve Kalite)
         options_frame = ttk.Frame(parent)
@@ -298,6 +316,22 @@ class App:
         )
         self.btn_reset.grid(row=5, column=0, columnspan=2, sticky="w", pady=6)
 
+    def _set_language(self, lang: str) -> None:
+        self.lang = lang
+        default_bg = self.root.cget("bg")
+        self.btn_lang_tr.configure(
+            bg="#cbd5e1" if self.lang == "tr" else default_bg,
+            relief="solid" if self.lang == "tr" else "flat",
+            bd=1 if self.lang == "tr" else 0,
+        )
+        self.btn_lang_en.configure(
+            bg="#cbd5e1" if self.lang == "en" else default_bg,
+            relief="solid" if self.lang == "en" else "flat",
+            bd=1 if self.lang == "en" else 0,
+        )
+        self._refresh_ui_texts()
+
+
     def _update_roi_choices(self) -> None:
         choices = [
             t("roi_first", self.lang),
@@ -320,15 +354,9 @@ class App:
         if self.video_quality.get() not in choices:
             self.video_quality.set(choices[0])
 
-    def _on_language_change(self, _event: Optional[tk.Event] = None) -> None:
-        val = self.lang_combo.get()
-        self.lang = "tr" if "Türkçe" in val else "en"
-        self._refresh_ui_texts()
-
     def _refresh_ui_texts(self) -> None:
         self.root.title(t("app_title", self.lang, version=__version__))
         self.lbl_header.configure(text=t("header_title", self.lang))
-        self.lbl_lang.configure(text=t("lang_switch", self.lang))
 
         self.notebook.tab(0, text=t("tab_main", self.lang))
         self.notebook.tab(1, text=t("tab_settings", self.lang))
