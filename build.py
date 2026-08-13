@@ -33,17 +33,18 @@ def main() -> int:
         "PyInstaller",
         "--clean",
         "--noconfirm",
-        str(ROOT / "youtube-slide-capture.spec"),
+        str(ROOT / "video-to-slide.spec"),
     ]
     completed = subprocess.run(command, cwd=ROOT, check=False)
     if completed.returncode:
         return completed.returncode
 
-    binary_name = "youtube-slide-capture.exe" if sys.platform.startswith("win") else "youtube-slide-capture"
+    binary_name = "video-to-slide.exe" if sys.platform.startswith("win") else "video-to-slide"
     executable = ROOT / "dist" / binary_name
     if not executable.exists():
         raise FileNotFoundError(executable)
     return 0
+
 
 
 

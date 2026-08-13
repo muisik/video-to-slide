@@ -1,12 +1,13 @@
 import cv2
 import numpy as np
 
-from youtube_slide_capture.imaging import (
+from video_to_slide.imaging import (
     is_exact_duplicate,
     is_meaningful_change,
     normalize_for_compare,
 )
-from youtube_slide_capture.models import DetectionSettings
+from video_to_slide.models import DetectionSettings
+
 
 
 def white_slide() -> np.ndarray:

@@ -2,12 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from youtube_slide_capture.models import InputSourceType
-from youtube_slide_capture.youtube import (
+from video_to_slide.models import InputSourceType
+from video_to_slide.youtube import (
     find_video_file,
     resolve_input_source,
     video_id_from_filename,
 )
+
 
 
 

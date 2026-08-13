@@ -55,8 +55,9 @@ class App:
         self._build()
         self._poll_log()
 
-    def _build() -> None:
+    def _build(self) -> None:
         notebook = ttk.Notebook(self.root)
+
         notebook.pack(fill="both", expand=True, padx=12, pady=12)
 
         tab_main = ttk.Frame(notebook, padding=14)

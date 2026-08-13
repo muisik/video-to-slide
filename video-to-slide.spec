@@ -45,7 +45,7 @@ exe = EXE(
     analysis.binaries,
     analysis.datas,
     [],
-    name="youtube-slide-capture",
+    name="video-to-slide",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

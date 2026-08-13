@@ -4,8 +4,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from youtube_slide_capture.detector import extract_slides
-from youtube_slide_capture.models import DetectionSettings
+from video_to_slide.detector import extract_slides
+from video_to_slide.models import DetectionSettings
+
 
 
 def make_slide(question: str) -> np.ndarray:

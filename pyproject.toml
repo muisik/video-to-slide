@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "youtube-slide-capture"
+name = "video-to-slide"
 version = "0.1.0"
-description = "YouTube videos and playlists to clean slide PNG, PDF and PowerPoint outputs"
+description = "Convert YouTube videos, playlists and local video files into clean slide PNG, PDF and PowerPoint outputs"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -27,7 +27,8 @@ dev = [
 ]
 
 [project.scripts]
-youtube-slide-capture = "youtube_slide_capture.main:main"
+video-to-slide = "video_to_slide.main:main"
+
 
 [tool.setuptools]
 package-dir = {"" = "src"}

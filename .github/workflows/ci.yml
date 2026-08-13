@@ -33,7 +33,7 @@ jobs:
         run: python -m pytest
 
       - name: Run CLI self-test
-        run: python -m youtube_slide_capture --self-test
+        run: python -m video_to_slide --self-test
 
   build:
     needs: test
@@ -44,16 +44,16 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            binary_src: dist/youtube-slide-capture.exe
-            release_name: youtube-slide-capture-windows-x64.exe
+            binary_src: dist/video-to-slide.exe
+            release_name: video-to-slide-windows-x64.exe
           - os: ubuntu-latest
             platform: linux
-            binary_src: dist/youtube-slide-capture
-            release_name: youtube-slide-capture-linux-x64
+            binary_src: dist/video-to-slide
+            release_name: video-to-slide-linux-x64
           - os: macos-latest
             platform: macos
-            binary_src: dist/youtube-slide-capture
-            release_name: youtube-slide-capture-macos-x64
+            binary_src: dist/video-to-slide
+            release_name: video-to-slide-macos-x64
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -78,27 +78,27 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          & .\dist\youtube-slide-capture.exe --self-test
+          & .\dist\video-to-slide.exe --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Smoke-test packaged binary (Unix)
         if: matrix.platform != 'windows'
         run: |
-          chmod +x dist/youtube-slide-capture
-          ./dist/youtube-slide-capture --self-test
+          chmod +x dist/video-to-slide
+          ./dist/video-to-slide --self-test
 
       - name: Prepare release asset (Windows)
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          Copy-Item dist\youtube-slide-capture.exe -Destination ${{ matrix.release_name }}
+          Copy-Item dist\video-to-slide.exe -Destination ${{ matrix.release_name }}
           $hash = (Get-FileHash ${{ matrix.release_name }} -Algorithm SHA256).Hash.ToLower()
           "$hash  ${{ matrix.release_name }}" | Out-File -Encoding ascii "${{ matrix.release_name }}.sha256"
 
       - name: Prepare release asset (Unix)
         if: matrix.platform != 'windows'
         run: |
-          cp dist/youtube-slide-capture ${{ matrix.release_name }}
+          cp dist/video-to-slide ${{ matrix.release_name }}
           if command -v sha256sum >/dev/null 2>&1; then
             sha256sum ${{ matrix.release_name }} > ${{ matrix.release_name }}.sha256
           else
@@ -108,7 +108,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: youtube-slide-capture-${{ matrix.platform }}
+          name: video-to-slide-${{ matrix.platform }}
           path: |
             ${{ matrix.release_name }}
             ${{ matrix.release_name }}.sha256
