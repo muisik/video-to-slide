@@ -50,8 +50,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "btn_reset": "🔄 Varsayılan Algılama Değerlerine Sıfırla",
         "author_title": "👤 Geliştirici & Proje Bilgisi",
-        "author_text": "Geliştirici: Muhammet Işık (@muisik)\nGitHub: https://github.com/muisik/video-to-slide\nLisans: MIT License • Sürüm: v1.0.0",
+        "author_text": "Geliştirici: Muhammet Işık (@muisik)\nGitHub: https://github.com/muisik/video-to-slide\nLisans: MIT License • Sürüm: v1.0.1",
         "msg_reset_done": "Algılama ayarları önerilen varsayılan değerlere sıfırlandı.",
+
 
         "msg_missing_input": "Lütfen bir YouTube bağlantısı veya yerel video/klasör yolu girin.",
         "msg_missing_format": "Lütfen en az bir çıktı formatı (PNG, PDF veya PowerPoint) seçin.",
@@ -111,7 +112,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "btn_reset": "🔄 Reset to Default Detection Settings",
         "author_title": "👤 Author & Project Info",
-        "author_text": "Developer: Muhammet Işık (@muisik)\nGitHub: https://github.com/muisik/video-to-slide\nLicense: MIT License • Version: v1.0.0",
+        "author_text": "Developer: Muhammet Işık (@muisik)\nGitHub: https://github.com/muisik/video-to-slide\nLicense: MIT License • Version: v1.0.1",
+
         "msg_reset_done": "Detection settings have been reset to recommended defaults.",
 
         "msg_missing_input": "Please provide a YouTube URL or a local video/folder path.",
