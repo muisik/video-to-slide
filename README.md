@@ -1,104 +1,117 @@
-# Video to Slide — Slayt Yakalayıcı (YouTube & Yerel Video)
+# Video to Slide — Lecture Video & Playlist Slide Extractor
 
 ![Video to Slide Banner](docs/images/banner.jpg)
 
-YouTube videolarını, oynatma listelerini veya bilgisayarınızdaki yerel video dosyalarını/klasörlerini işler; sunum alanındaki ilk temiz ve sabit slayt karelerini yakalar, ardından yüksek kaliteli PNG görselleri, PDF belgesi ve düzenlenebilir PowerPoint (.pptx) sunumu üretir.
+<p align="center">
+  <a href="README.md"><b>English</b></a> •
+  <a href="README.tr.md"><b>Türkçe</b></a>
+</p>
+
+<p align="center">
+  <b>Convert YouTube lecture videos, playlists, or local video files into clean slide images (PNG), PDF documents, and editable PowerPoint (.pptx) presentations.</b>
+</p>
 
 ---
 
-## 📸 Ekran Görüntüleri
+## 📸 Screenshots
 
-### 🎬 İşlem Merkezi (Processing Hub)
-![İşlem Merkezi](docs/images/app_main_tab.png)
+### 🎬 Processing Hub
+![Processing Hub](docs/images/app_main_tab.png)
 
-### ⚙️ Gelişmiş Algılama Ayarları (Advanced Settings)
-![Gelişmiş Algılama Ayarları](docs/images/app_settings_tab.png)
-
----
-
-## 🚀 Öne Çıkan Özellikler
-
-- **Çoklu Giriş Desteği:**
-  - 🌐 **YouTube URL & Playlist:** Tekil video veya oynatma listesi linklerini otomatik çözümler.
-  - 🎬 **Yerel Video Dosyası:** Bilgisayarınızdaki tekil `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi` videoları işler.
-  - 📁 **Yerel Video Klasörü:** Seçilen bir klasördeki tüm videoları toplu olarak sırayla dönüştürür.
-- **Çift Dil Desteği:** Tek tıkla Türkçe 🇹🇷 ve İngilizce 🇺🇸 bayrak butonlarıyla anında dil geçişi.
-- **Seçilebilir Çıktı Formatları:** PNG görselleri, PDF ve PowerPoint (.pptx) çıktılarından istenenleri seçebilme.
-- **Modern & Sekmeli Arayüz:** İşlem merkezi ve gelişmiş algılama ayarları ayrı sekmelerde toplanmıştır.
-- **Esnek Sunum Alanı (ROI) Seçim Modları:**
-  - *İlk videoda bir kez seç (Önerilen)*
-  - *Her videoda ayrı seç*
-  - *Seçim yapma (Tam ekran)*
-- **İlk Temiz Kare Yakalama:** Eğitmenin üzerine yazı yazmadığı ilk sabit ve net an kaydedilir.
-- **Tahta Kalemi Filtresi:** Karşılaştırma aşamasında renkli kalem izleri filtrelenir; kaydedilen PNG orijinal ve tam kalitededir.
-- **Akıllı Soru & Şablon Koruma:** Benzer tasarımlı farklı sorular ORB gibi yaklaşımlarla elenmez; aynı-konum piksel farkı ile tüm sorular korunur.
-- **Çoklu Platform:** Windows (`.exe`), Linux (`binary`) ve macOS (`binary`) desteği.
+### ⚙️ Advanced Settings
+![Advanced Settings](docs/images/app_settings_tab.png)
 
 ---
 
-## 🏗️ Mimari Yapı
+## 🚀 Key Features
+
+- **Multi-Source Input Support:**
+  - 🌐 **YouTube URLs & Playlists:** Automatically resolves single videos or full playlist links.
+  - 🎬 **Single Local Video:** Supports `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi`, and `.m4v` video files.
+  - 📁 **Batch Video Folder:** Sequentially processes all videos within a selected folder.
+- **Bilingual Interface:** One-click instant language toggle between English 🇺🇸 and Turkish 🇹🇷.
+- **Selective Output Formats:** Choose which formats to produce: high-res **PNG images**, **PDF document**, and editable **PowerPoint (.pptx)**.
+- **First Clean Frame Capture:** Automatically detects the exact slide moment before handwritten instructor notes or whiteboard drawings appear.
+- **Whiteboard Marker Masking:** Filters out bright colored whiteboard pen strokes during motion comparisons without degrading the saved original frame quality.
+- **Template & Question Preservation:** Avoids flawed feature-matching heuristics (like ORB) and uses exact pixel differences to preserve slides that share identical layouts.
+- **Flexible Presentation Area (ROI) Policies:**
+  - *Select once on first video (Recommended for series/playlists)*
+  - *Select on every video*
+  - *No selection (Scan full frame)*
+- **Cross-Platform:** Pre-built portable standalone binaries for Windows (`.exe`), Linux (`x64`), and macOS (`x64`).
+
+---
+
+## 🏗️ Architecture
 
 ```text
 src/video_to_slide/
-├── models.py      # Veri modelleri, ROI modları, giriş tipleri ve ayarlar
-├── i18n.py        # Çoklu dil (TR / EN) çeviri altyapısı
-├── youtube.py     # yt-dlp, yerel dosya/klasör çözümleme, kalite ve önbellek
-├── imaging.py     # Renk temizleme ve piksel farkı algoritmaları
-├── detector.py    # İlk temiz kare durum makinesi
-├── roi.py         # Etkileşimli sunum alanı seçimi ve kalıcılık
-├── exporters.py   # PNG koleksiyonundan PDF ve PPTX üretimi
-├── pipeline.py    # Oynatma listesi, yerel kuyruk ve indirme orkestrasyonu
-├── gui.py         # Sekmeli Tkinter kullanıcı arayüzü
-└── main.py        # CLI giriş noktası ve --self-test doğrulaması
+├── models.py      # Data structures, ROI modes, input types & detection settings
+├── i18n.py        # Internationalization engine (EN / TR)
+├── youtube.py     # yt-dlp wrapper, local source resolution & natural sorting
+├── imaging.py     # Same-position pixel comparison, pen masking & normalization
+├── detector.py    # Slide-state machine & first stable clean frame capture
+├── roi.py         # Interactive presentation region selection & window scaling
+├── exporters.py   # PNG collection to PDF & PowerPoint (.pptx) exporter
+├── pipeline.py    # Queue management, background download & cancellation logic
+├── gui.py         # Responsive tabbed desktop GUI (Tkinter)
+└── main.py        # Process entry-point and self-test verification
 ```
 
 ---
 
-## 💻 Kullanım
+## 💻 Download & Usage
 
-### Hazır Paketler (GitHub Releases)
+### Standalone Pre-built Binaries (GitHub Releases)
 
-1. [Releases](https://github.com/muisik/video-to-slide/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
-   - **Windows:** `video-to-slide-windows-x64.exe`
-   - **Linux:** `video-to-slide-linux-x64`
-   - **macOS:** `video-to-slide-macos-x64`
-2. Programı çalıştırın (Python kurulumu gerektirmez).
-3. Giriş türünü seçin (YouTube, Yerel Video veya Video Klasörü).
-4. Çıktı klasörünü, çıktı formatlarını ve ROI modunu belirleyin.
-5. **"Slaytları Yakala"** butonuna basarak işlemi başlatın.
+No Python installation required. Download the executable for your OS directly from [Releases](https://github.com/muisik/video-to-slide/releases):
+
+- **Windows:** `video-to-slide-windows-x64.exe`
+- **Linux:** `video-to-slide-linux-x64`
+- **macOS:** `video-to-slide-macos-x64`
+
+#### Quick Steps:
+1. Launch the application.
+2. Select your input type (YouTube URL, Local Video, or Folder).
+3. Choose your desired output directory, output formats (PNG, PDF, PPTX), and ROI mode.
+4. Click **"Capture Slides & Generate Outputs"**.
 
 ---
 
-## 🛠️ Kaynaktan Çalıştırma ve Geliştirme
+## 🛠️ Development & Building from Source
 
 ```bash
-# Sanal ortam oluşturma ve etkinleştirme
+# Clone the repository
+git clone https://github.com/muisik/video-to-slide.git
+cd video-to-slide
+
+# Create and activate virtual environment
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
 
-# Bağımlılıkları yükleme
+# Install dependencies
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
 
-# Testleri çalıştırma
+# Run the test suite
 python -m pytest
 
-# Uygulamayı başlatma
+# Launch the app
 python -m video_to_slide
 ```
 
-### Taşınabilir Binary Derleme
+### Build Portable Binary Locally
 
 ```bash
 python build.py
 ```
 
-Çıktı `dist/` klasöründe işletim sisteminize göre oluşturulur (`video-to-slide.exe` veya `video-to-slide`).
+The standalone binary will be created in the `dist/` directory.
 
 ---
 
-## 👤 Geliştirici & Lisans
+## 👤 Author & License
 
-- **Geliştirici:** Muhammet Işık ([@muisik](https://github.com/muisik))
-- **Lisans:** Bu proje MIT lisansı ile lisanslanmıştır. Dağıtılan paketler `THIRD_PARTY_NOTICES.md` ve `THIRD_PARTY_LICENSES.txt` içerisinde belirtilen açık kaynaklı kütüphaneleri içerir.
+- **Author:** Muhammet Işık ([@muisik](https://github.com/muisik))
+- **License:** Released under the [MIT License](LICENSE). Third-party open-source licenses are documented in `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt`.

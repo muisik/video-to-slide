@@ -30,8 +30,9 @@ from .pipeline import ProcessingPipeline
 class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.lang = "tr"
+        self.lang = "en"
         self.root.title(t("app_title", self.lang, version=__version__))
+
         self.root.geometry("820x660")
         self.root.minsize(700, 540)
 
